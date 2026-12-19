@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Proof of Physical">
+<title>Proof of Physical</title>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --card: #10151d;
+    --line: #243044;
+    --text: #e7edf5;
+    --muted: #8b97a8;
+    --dim: #5d6b7c;
+    --amber: #ffb000;
+    --amber-dim: rgba(255, 176, 0, 0.14);
+    --red: #ff3b30;
+    --green: #3ee0a2;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  body { min-height: 100dvh; padding: 14px 16px calc(28px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 480px; margin: 0 auto 14px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .badge { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--amber); border: 1px solid rgba(255, 176, 0, 0.4); background: var(--amber-dim); border-radius: 999px; padding: 4px 8px; }
+  main { max-width: 480px; margin: 0 auto; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; background: #0c1016; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; }
+  .modes button, .chip, .cam-btn {
+    font-family: var(--mono); font-weight: 700; letter-spacing: 0.08em; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--muted); min-height: 44px; cursor: pointer;
+  }
+  .modes button.on { background: #1a222e; color: var(--amber); }
+  .stage { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+  canvas#beacon { width: 100%; aspect-ratio: 1; display: block; border-radius: 18px; background: #07090d; }
+  canvas#beacon.red { box-shadow: 0 0 0 1px rgba(255, 77, 58, 0.35), 0 12px 40px rgba(0, 0, 0, 0.35); }
+  canvas#beacon:not(.red) { box-shadow: 0 0 0 1px rgba(255, 176, 0, 0.28), 0 12px 40px rgba(0, 0, 0, 0.35); }
+  .kicker { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--dim); margin-top: 12px; }
+  #lensText, #camText { font-family: var(--mono); font-size: 26px; line-height: 1.25; font-weight: 700; color: var(--green); min-height: 34px; word-break: break-word; }
+  #lensText.bad, #camText.bad { color: var(--red); font-size: 16px; }
+  .meta { font-family: var(--mono); font-size: 11px; color: var(--muted); min-height: 16px; margin-top: 4px; }
+  label { display: block; margin: 14px 0 6px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--dim); }
+  label span { letter-spacing: 0; color: var(--muted); font-weight: 500; }
+  textarea, input[type="password"], input[type="text"] {
+    width: 100%; background: #0c1016; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-family: var(--mono); font-size: 16px;
+  }
+  textarea { min-height: 64px; resize: vertical; }
+  textarea:focus, input:focus { outline: none; border-color: var(--amber); }
+  .tools { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+  .chip { flex: 0 0 auto; padding: 0 12px; border-color: var(--line); background: #0c1016; }
+  .chip.on { color: var(--red); border-color: rgba(255, 59, 48, 0.55); background: rgba(255, 59, 48, 0.1); }
+  .hold { flex: 1; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .hold strong { color: var(--amber); float: right; }
+  input[type="range"] { width: 100%; accent-color: var(--amber); margin-top: 6px; }
+  .note { margin: 14px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .cam-wrap { position: relative; aspect-ratio: 3/4; background: #05070b; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+  video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reticle {
+    position: absolute; left: 19%; top: 19%; width: 62%; height: 62%;
+    border: 2px solid var(--amber); border-radius: 8px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); pointer-events: none;
+  }
+  .reticle::before, .reticle::after { content: ""; position: absolute; background: rgba(255,176,0,.7); }
+  .reticle::before { left: 8%; right: 8%; top: 50%; height: 1px; }
+  .reticle::after { top: 8%; bottom: 8%; left: 50%; width: 1px; }
+  .cam-btn { width: 100%; margin-top: 12px; background: var(--amber); color: #1a1200; border: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .dot { box-shadow: none; }
+    canvas#beacon { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span> PROOF OF PHYSICAL</div>
+  <div class="badge">POP FRAME</div>
+</header>
+<main>
+  <div class="modes">
+    <button id="showBtn" class="on" type="button">SHOW</button>
+    <button id="readBtn" type="button">READ</button>
+  </div>
+
+  <section id="show">
+    <div class="stage">
+      <canvas id="beacon" width="640" height="640" aria-label="Flashing proof card"></canvas>
+      <div class="kicker">LENS ON THIS SCREEN</div>
+      <div id="lensText">LOCKING ONTO THE CARD</div>
+      <div id="frameMeta" class="meta"></div>
+    </div>
+    <label for="msg">MESSAGE</label>
+    <textarea id="msg">MEET AT 9</textarea>
+    <label for="pass">PASSPHRASE <span>optional · AES-GCM</span></label>
+    <input id="pass" type="password" placeholder="Blank sends the words in the clear" autocomplete="off">
+    <div class="tools">
+      <button id="night" class="chip" type="button">NIGHT RED</button>
+      <div class="hold">
+        <span>HOLD</span> <strong id="holdVal">180ms</strong>
+        <input id="hold" type="range" min="140" max="320" value="180">
+      </div>
+    </div>
+    <p class="note">One device stays on Show. The other opens this same page, hits Read, and points at the card. Corners stay lit so the camera can find it. The center cell is the clock.</p>
+  </section>
+
+  <section id="read" hidden>
+    <div class="cam-wrap">
+      <video id="vid" playsinline muted autoplay></video>
+      <div class="reticle"></div>
+    </div>
+    <button id="cam" class="cam-btn" type="button">START CAMERA</button>
+    <div class="kicker">FROM THE OTHER SCREEN</div>
+    <div id="camText">AIM THE CARD</div>
+    <div id="camMeta" class="meta">Camera stays off until you start it.</div>
+    <label for="camPass">PASSPHRASE</label>
+    <input id="camPass" type="password" placeholder="Only if the card was sealed" autocomplete="off">
+  </section>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
