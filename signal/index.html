@@ -1,0 +1,3237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0c10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SIGNAL//MORSE">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>SIGNAL // MORSE + POP GRID</title>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg-elevated: #131720;
+    --bg-surface: #1b212e;
+    --bg-input: #0e1118;
+    --border: #252e3f;
+    --border-bright: #36435a;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --text-dim: #5c6673;
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.16);
+    --amber-glow: rgba(245, 158, 11, 0.35);
+    --emerald: #10b981;
+    --emerald-dim: rgba(16, 185, 129, 0.16);
+    --red: #dc2626;
+    --red-bright: #ef4444;
+    --red-dim: rgba(220, 38, 38, 0.18);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --nav-h: 64px;
+    --header-h: 56px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 15px; line-height: 1.45;
+    min-height: 100%; overflow-x: hidden;
+  }
+
+  body { padding-top: var(--header-h); padding-bottom: calc(var(--nav-h) + 20px); }
+
+  .app-header {
+    position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+    background: rgba(10, 12, 16, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px; z-index: 100;
+  }
+
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-weight: 700; letter-spacing: 0.08em; font-size: 14px; color: var(--text);
+  }
+  .brand-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--amber);
+    box-shadow: 0 0 10px var(--amber-glow); animation: pulseDot 2.4s infinite ease-in-out;
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
+  }
+  .brand span { color: var(--amber); }
+
+  .header-badges { display: flex; align-items: center; gap: 6px; }
+  .badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 600; padding: 4px 8px;
+    border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elevated);
+    color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .badge.ok { border-color: rgba(16, 185, 129, 0.4); background: var(--emerald-dim); color: var(--emerald); }
+  .badge.warn { border-color: rgba(245, 158, 11, 0.4); background: var(--amber-dim); color: var(--amber); }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h);
+    background: rgba(19, 23, 32, 0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+    z-index: 100; padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--text-muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.05em;
+    cursor: pointer; transition: color 0.15s ease; position: relative;
+  }
+  .nav-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn.active { color: var(--amber); }
+  .nav-btn.active::before {
+    content: ""; position: absolute; top: 0; left: 20%; right: 20%; height: 2px;
+    background: var(--amber); border-radius: 0 0 2px 2px;
+  }
+
+  .container { max-width: 760px; margin: 0 auto; padding: 14px; }
+  .tab-panel { display: none; animation: fadeIn 0.18s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+  }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+  .card-title {
+    font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-muted); display: flex; align-items: center; gap: 8px;
+  }
+  .card-title svg { width: 15px; height: 15px; stroke: var(--amber); fill: none; stroke-width: 2; }
+
+  textarea, input[type="text"], input[type="password"], select {
+    width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); font-family: var(--mono);
+    font-size: 15px; padding: 11px; outline: none; transition: border-color 0.15s ease;
+  }
+  textarea:focus, input:focus, select:focus { border-color: var(--amber); }
+  textarea { resize: vertical; min-height: 76px; }
+
+  .morse-readout {
+    background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 11px; font-family: var(--mono); font-size: 15px; letter-spacing: 0.12em;
+    color: var(--amber); word-break: break-word; min-height: 44px; line-height: 1.55;
+  }
+  .morse-readout.emerald { color: var(--emerald); }
+  .morse-readout.muted { color: var(--text-dim); font-size: 12px; letter-spacing: 0.04em; }
+
+  .meta-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--text-muted);
+  }
+  .meta-row strong { color: var(--text); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 11px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg-surface); color: var(--text); font-family: var(--mono);
+    font-size: 12px; font-weight: 700; letter-spacing: 0.05em; cursor: pointer;
+    transition: all 0.15s ease; user-select: none; min-height: 42px;
+  }
+  .btn:hover { border-color: var(--border-bright); background: #232b3b; }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--amber); color: #0a0c10; border-color: var(--amber); }
+  .btn-primary:hover { background: #fbbf24; border-color: #fbbf24; }
+  .btn-emerald { background: var(--emerald); color: #06130e; border-color: var(--emerald); }
+  .btn-emerald:hover { background: #34d399; border-color: #34d399; }
+  .btn-danger { background: var(--red-dim); color: var(--red-bright); border-color: rgba(239, 68, 68, 0.4); }
+  .btn-sm { padding: 6px 10px; font-size: 11px; min-height: 32px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .chip {
+    background: var(--bg-surface); border: 1px solid var(--border); color: var(--text);
+    font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 6px 12px;
+    border-radius: 999px; cursor: pointer; transition: all 0.12s ease;
+  }
+  .chip:hover { border-color: var(--amber); color: var(--amber); }
+  .chip.sos { border-color: rgba(239, 68, 68, 0.45); color: var(--red-bright); background: var(--red-dim); }
+
+  .saved-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--emerald-dim); border: 1px solid rgba(16, 185, 129, 0.4);
+    color: var(--emerald); font-family: var(--mono); font-size: 11px; font-weight: 600;
+    padding: 4px 8px 4px 10px; border-radius: 999px; max-width: 100%;
+  }
+  .saved-chip-text { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+  .saved-chip-del {
+    background: none; border: none; color: var(--text-muted); font-size: 14px;
+    line-height: 1; padding: 0 2px; cursor: pointer;
+  }
+  .saved-chip-del:hover { color: var(--red-bright); }
+
+  .toggle-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (min-width: 540px) { .toggle-grid { grid-template-columns: repeat(3, 1fr); } }
+  .toggle-item {
+    display: flex; align-items: center; justify-content: space-between; padding: 9px 11px;
+    background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    cursor: pointer; user-select: none; font-size: 13px; transition: border-color 0.15s ease;
+  }
+  .toggle-item.on { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.06); }
+  .toggle-item.red-on { border-color: rgba(220, 38, 38, 0.65); background: rgba(220, 38, 38, 0.1); }
+  .switch {
+    width: 34px; height: 19px; background: var(--border); border-radius: 999px;
+    position: relative; transition: background 0.15s ease; flex-shrink: 0;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
+    border-radius: 50%; background: #fff; transition: transform 0.15s ease;
+  }
+  .toggle-item.on .switch { background: var(--amber); }
+  .toggle-item.red-on .switch { background: var(--red); }
+  .toggle-item.on .switch::after, .toggle-item.red-on .switch::after { transform: translateX(15px); }
+
+  .slider-group { margin-bottom: 12px; }
+  .slider-group:last-child { margin-bottom: 0; }
+  .slider-label {
+    display: flex; justify-content: space-between; font-family: var(--mono);
+    font-size: 12px; color: var(--text-muted); margin-bottom: 6px;
+  }
+  .slider-label strong { color: var(--amber); }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+    background: var(--border); border-radius: 999px; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--amber); cursor: pointer; box-shadow: 0 0 8px var(--amber-glow);
+  }
+
+  .sub-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--bg-input); padding: 4px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); margin-bottom: 12px;
+  }
+  .sub-tabs.two { grid-template-columns: repeat(2, 1fr); }
+  .sub-tabs.five { grid-template-columns: repeat(5, 1fr); }
+  .sub-tab-btn {
+    background: none; border: none; color: var(--text-muted); font-family: var(--mono);
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 9px 4px;
+    border-radius: 6px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .sub-tab-btn.active { background: var(--bg-surface); color: var(--amber); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+
+  /* POP 5x5 Card */
+  .pop-stage { text-align: center; margin-bottom: 12px; }
+  canvas#popBeacon {
+    width: 100%; max-width: 340px; aspect-ratio: 1; display: block; margin: 0 auto;
+    border-radius: 18px; background: #07090d;
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.32), 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  canvas#popBeacon.red { box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45), 0 10px 30px rgba(0, 0, 0, 0.45); }
+  .pop-kicker { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--text-dim); margin-top: 10px; }
+  .pop-lens-text { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--emerald); margin-top: 2px; word-break: break-word; }
+  .pop-lens-text.bad { color: var(--red-bright); font-size: 14px; }
+
+  /* Camera & Oscilloscope */
+  .camera-stage {
+    position: relative; width: 100%; aspect-ratio: 4 / 3; background: #05070a;
+    border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); margin-bottom: 10px;
+  }
+  .camera-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .reticle {
+    position: absolute; top: 50%; left: 50%; width: 68px; height: 68px;
+    transform: translate(-50%, -50%); border: 2px solid var(--amber); border-radius: 8px;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.32); pointer-events: none; transition: border-color 0.08s ease;
+  }
+  .reticle.detected { border-color: var(--emerald); box-shadow: 0 0 18px rgba(16, 185, 129, 0.65), 0 0 0 9999px rgba(0, 0, 0, 0.32); }
+  .reticle::before, .reticle::after { content: ""; position: absolute; background: var(--amber); opacity: 0.7; }
+  .reticle::before { top: 50%; left: -12px; right: -12px; height: 1px; }
+  .reticle::after { left: 50%; top: -12px; bottom: -12px; width: 1px; }
+
+  .pop-reticle {
+    position: absolute; top: 50%; left: 50%; width: 62%; aspect-ratio: 1;
+    transform: translate(-50%, -50%); border: 2px solid var(--amber); border-radius: 10px;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.38); pointer-events: none;
+  }
+  .pop-reticle::after {
+    content: ""; position: absolute; inset: 11%; border: 1px dashed rgba(245, 158, 11, 0.65); border-radius: 4px;
+  }
+  .pop-reticle.locked { border-color: var(--emerald); box-shadow: 0 0 20px rgba(16, 185, 129, 0.55), 0 0 0 9999px rgba(0, 0, 0, 0.38); }
+
+  .camera-hud {
+    position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; pointer-events: none;
+  }
+  .hud-pill {
+    background: rgba(10, 12, 16, 0.78); border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 3px 8px; border-radius: 6px; color: var(--text);
+  }
+  .scope-canvas {
+    width: 100%; height: 76px; background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); display: block; margin-bottom: 12px;
+  }
+
+  /* Chat */
+  .chat-stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 10; background: #05070a;
+    border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); margin-bottom: 10px;
+  }
+  .chat-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .chat-live-beacon {
+    width: 100%; height: 40px; border-radius: var(--radius-sm); background: var(--bg-input);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; font-family: var(--mono); font-size: 12px; color: var(--text-muted);
+    margin-bottom: 10px; transition: background 0.04s ease, color 0.04s ease;
+  }
+  .chat-live-beacon.lit { background: #ffffff; color: #0a0c10; box-shadow: 0 0 28px rgba(255, 255, 255, 0.55); }
+  .chat-live-beacon.lit.red { background: var(--red); color: #ffffff; box-shadow: 0 0 28px rgba(220, 38, 38, 0.65); }
+  .chat-feed {
+    display: flex; flex-direction: column; gap: 8px; max-height: 240px; min-height: 110px;
+    overflow-y: auto; padding: 10px; background: var(--bg-input);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 10px;
+  }
+  .chat-bubble { max-width: 86%; padding: 8px 12px; border-radius: 12px; font-family: var(--mono); font-size: 13px; line-height: 1.4; word-break: break-word; }
+  .chat-bubble.me { align-self: flex-end; background: var(--amber-dim); border: 1px solid rgba(245, 158, 11, 0.45); border-bottom-right-radius: 3px; }
+  .chat-bubble.them { align-self: flex-start; background: var(--emerald-dim); border: 1px solid rgba(16, 185, 129, 0.45); border-bottom-left-radius: 3px; }
+  .chat-bubble-meta { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; }
+  .chat-composer { display: flex; gap: 6px; align-items: center; }
+  .chat-composer input { flex: 1; min-width: 0; }
+  .btn-mic { padding: 0 12px; min-width: 44px; flex-shrink: 0; }
+  .btn-mic.listening { background: var(--red-dim); border-color: var(--red-bright); color: var(--red-bright); animation: pulseDot 1s infinite ease-in-out; }
+  .chat-pop-inline { background: var(--bg-input); border: 1px solid var(--amber); border-radius: var(--radius-sm); padding: 10px; margin-bottom: 10px; text-align: center; }
+  .chat-pop-inline canvas { width: 190px; height: 190px; border-radius: 12px; display: block; margin: 0 auto 8px; background: #07090d; }
+
+  /* Dropzone, Keyer, Trainer, Chart */
+  .dropzone {
+    border: 2px dashed var(--border-bright); border-radius: var(--radius); padding: 26px 16px;
+    text-align: center; cursor: pointer; background: var(--bg-input); transition: all 0.15s ease; margin-bottom: 12px;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--amber); background: rgba(245, 158, 11, 0.06); }
+  .dropzone p { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); }
+
+  .telegraph-pad {
+    width: 100%; min-height: 146px; border-radius: var(--radius); border: 2px solid var(--border-bright);
+    background: radial-gradient(circle at center, #1e2636 0%, #11151e 100%); color: var(--text);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    font-family: var(--mono); font-weight: 700; letter-spacing: 0.08em; cursor: pointer;
+    user-select: none; touch-action: none; transition: all 0.06s ease;
+  }
+  .telegraph-pad.pressed {
+    border-color: var(--amber); background: radial-gradient(circle at center, rgba(245, 158, 11, 0.35) 0%, #18140d 100%);
+    box-shadow: 0 0 28px var(--amber-glow); transform: scale(0.99); color: var(--amber);
+  }
+
+  .trainer-flasher {
+    width: 100%; height: 90px; border-radius: var(--radius-sm); background: #07090d;
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px; transition: background 0.04s ease, box-shadow 0.04s ease;
+    font-family: var(--mono); font-size: 13px; color: var(--text-dim);
+  }
+  .trainer-flasher.lit { background: var(--amber); box-shadow: 0 0 36px var(--amber-glow); color: #0a0c10; }
+
+  .koch-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .koch-chip {
+    width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 12px; font-weight: 700; border: 1px solid var(--border);
+    background: var(--bg-input); color: var(--text-dim);
+  }
+  .koch-chip.unlocked { border-color: rgba(245, 158, 11, 0.45); background: var(--amber-dim); color: var(--amber); cursor: pointer; }
+
+  .heatmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+  .heat-cell { background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 6px 4px; text-align: center; font-family: var(--mono); }
+  .heat-cell .ch { font-size: 13px; font-weight: 700; }
+  .heat-cell .pct { font-size: 10px; color: var(--text-muted); }
+
+  .chart-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+  .chart-tile {
+    background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 6px; text-align: center; cursor: pointer; transition: all 0.12s ease; user-select: none;
+  }
+  .chart-tile:hover { border-color: var(--amber); }
+  .chart-tile.flashing { background: var(--amber); border-color: var(--amber); color: #0a0c10; box-shadow: 0 0 18px var(--amber-glow); }
+  .chart-tile .ch { font-family: var(--mono); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .chart-tile .code { font-family: var(--mono); font-size: 13px; letter-spacing: 0.1em; color: var(--amber); }
+  .chart-tile.flashing .code { color: #0a0c10; }
+
+  .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+  .history-item {
+    background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .history-meta { font-family: var(--mono); font-size: 10px; color: var(--text-muted); margin-bottom: 3px; }
+  .history-text { font-family: var(--mono); font-size: 13px; color: var(--text); word-break: break-all; }
+
+  /* Overlays, Modals, Toasts */
+  .flash-overlay {
+    position: fixed; inset: 0; background: #000000; z-index: 9999; display: none;
+    flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 28px 20px; cursor: pointer; user-select: none;
+  }
+  .flash-overlay.active { display: flex; }
+  .flash-overlay.lit { background: #ffffff; }
+  .flash-overlay.lit.red-mode { background: #dc2626; }
+  .flash-hud {
+    background: rgba(10, 12, 16, 0.82); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff;
+    padding: 10px 16px; border-radius: 999px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em;
+  }
+  .flash-progress-wrap {
+    width: 100%; max-width: 420px; background: rgba(10, 12, 16, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 999px; height: 8px; overflow: hidden;
+  }
+  .flash-progress-bar { height: 100%; width: 0%; background: var(--amber); transition: width 0.08s linear; }
+
+  .toast-container {
+    position: fixed; top: calc(var(--header-h) + 8px); left: 50%; transform: translateX(-50%);
+    z-index: 10000; display: flex; flex-direction: column; gap: 6px; width: min(92vw, 400px); pointer-events: none;
+  }
+  .toast {
+    background: #1b2230; border: 1px solid var(--border-bright); color: var(--text);
+    padding: 9px 12px; border-radius: var(--radius-sm); font-family: var(--mono); font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); text-align: center; pointer-events: auto; cursor: pointer;
+  }
+  .toast.ok { border-color: var(--emerald); color: var(--emerald); }
+  .toast.warn { border-color: var(--amber); color: var(--amber); }
+  .toast.err { border-color: var(--red-bright); color: var(--red-bright); }
+
+  .save-modal {
+    position: fixed; inset: 0; background: rgba(5, 7, 10, 0.86); backdrop-filter: blur(8px);
+    z-index: 10001; display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .save-modal-card {
+    background: var(--bg-elevated); border: 1px solid var(--border-bright); border-radius: var(--radius);
+    padding: 18px; max-width: 340px; width: 100%; text-align: center;
+  }
+  .save-modal-card img {
+    width: 180px; height: 180px; border-radius: 10px; border: 1px solid var(--border-bright);
+    margin: 12px auto; display: block; background: #000;
+  }
+
+  .gif-preview-box {
+    display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px;
+    background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  }
+  .gif-preview-box img { width: 68px; height: 68px; border-radius: 8px; border: 1px solid var(--border-bright); background: #000; }
+
+  .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
+  .stat-box .val { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--amber); }
+  .stat-box .lbl { font-family: var(--mono); font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand"><div class="brand-dot"></div> SIGNAL <span>//</span> MORSE</div>
+  <div class="header-badges">
+    <button id="pwaInstallBtn" class="badge ok hidden" style="cursor:pointer;">+ INSTALL</button>
+    <button id="exportAppBtn" class="badge" style="cursor:pointer;" title="Download ready-to-host index.html">SAVE</button>
+    <span id="torchBadge" class="badge">TORCH: STANDBY</span>
+  </div>
+</header>
+
+<div id="toastContainer" class="toast-container"></div>
+
+<main class="container">
+
+  <!-- TAB 1: TRANSMIT -->
+  <section id="tab-transmit" class="tab-panel active">
+    <div class="sub-tabs two">
+      <button class="sub-tab-btn active" data-tx-mode="morse">MORSE (LED / SCREEN)</button>
+      <button class="sub-tab-btn" data-tx-mode="pop">POP GRID (5&times;5 FAST)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Message Input
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="txSaveMsgBtn" class="btn btn-sm">+ SAVE</button>
+          <button id="txClearBtn" class="btn btn-sm">CLEAR</button>
+        </div>
+      </div>
+      <textarea id="txInput" placeholder="Type message to transmit (e.g. MEET AT 9)...">SOS</textarea>
+      <div class="chip-row">
+        <button class="chip sos" data-preset="SOS">SOS</button>
+        <button class="chip" data-preset="HELP">HELP</button>
+        <button class="chip" data-preset="OK">OK</button>
+        <button class="chip" data-preset="YES">YES</button>
+        <button class="chip" data-preset="NO">NO</button>
+      </div>
+      <div id="txSavedWrap" class="hidden" style="margin-top:10px;">
+        <div style="font-family:var(--mono); font-size:10px; color:var(--text-dim); margin-bottom:6px;">SAVED MESSAGES (TAP TO LOAD):</div>
+        <div id="txSavedList" class="chip-row" style="margin-top:0;"></div>
+      </div>
+      <div id="txMorsePreviewWrap" style="margin-top: 12px;">
+        <div class="morse-readout" id="txMorsePreview">... --- ...</div>
+        <div class="meta-row">
+          <span>EST. TIME: <strong id="txEstTime">1.8s</strong></span>
+          <span>CHARS: <strong id="txCharCount">3</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Encrypt Panel -->
+    <div class="card">
+      <div class="card-header" style="margin-bottom: 0; cursor: pointer;" id="encHeaderToggle">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Encrypt Message (Offline Web Crypto)
+        </div>
+        <span id="encStatusBadge" class="badge">OFF</span>
+      </div>
+      <div id="encPanelBody" class="hidden" style="margin-top: 12px;">
+        <div class="toggle-item" id="encEnableToggle" style="margin-bottom: 10px;">
+          <span>Enable Encryption</span>
+          <div class="switch"></div>
+        </div>
+        <div style="margin-bottom: 10px;">
+          <input type="password" id="encPassphrase" placeholder="Shared secret passphrase (e.g. EAGLE)" autocomplete="off">
+        </div>
+        <div id="encModeTabs" class="sub-tabs two" style="margin-bottom: 8px;">
+          <button class="sub-tab-btn active" data-enc-mode="fast">FAST LIVE · RANGE TOY</button>
+          <button class="sub-tab-btn" data-enc-mode="gcm">MAX SEC (AES-256-GCM)</button>
+        </div>
+        <div id="encFastNote" style="font-family:var(--mono); font-size:11px; color:var(--amber); margin-bottom:8px;">
+          Morse-only range toy (AES-CTR, 1-byte salt, no MAC). Encryption errors abort cleanly—never falls back to cleartext.
+        </div>
+        <div id="encPopNote" class="hidden" style="font-family:var(--mono); font-size:11px; color:var(--emerald); margin-bottom:8px;">
+          POP seals the raw message directly with PopCodec.seal (AES-256-GCM, 12-byte IV, PBKDF2 20k).
+        </div>
+        <div id="encPreviewWrap" class="hidden">
+          <div style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-bottom:4px;">SHORT-MORSE CIPHERTEXT:</div>
+          <div class="morse-readout emerald" id="encCipherPreview" style="font-size:13px;">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MORSE TRANSMITTER CONTROLS -->
+    <div id="tx-mode-morse">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Transmitter Controls
+          </div>
+          <button id="txTestTorchBtn" class="btn btn-sm">TEST LED</button>
+        </div>
+        <div class="toggle-grid" style="margin-bottom: 14px;">
+          <div class="toggle-item on" data-tx-opt="screen"><span>Screen Flash</span><div class="switch"></div></div>
+          <div class="toggle-item" data-tx-opt="torch"><span>LED Torch</span><div class="switch"></div></div>
+          <div class="toggle-item on" data-tx-opt="audio"><span>Audio Tone</span><div class="switch"></div></div>
+          <div class="toggle-item" data-tx-opt="vibrate"><span>Vibrate</span><div class="switch"></div></div>
+          <div class="toggle-item" data-tx-opt="red"><span>Night Red</span><div class="switch"></div></div>
+          <div class="toggle-item" data-tx-opt="loop"><span>Loop (3s)</span><div class="switch"></div></div>
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>SPEED (WPM)</span><strong id="txWpmVal">15 WPM (80ms dot)</strong></div>
+          <input type="range" id="txWpm" min="5" max="30" value="15">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>TONE FREQUENCY</span><strong id="txFreqVal">650 Hz</strong></div>
+          <input type="range" id="txFreq" min="400" max="1000" step="10" value="650">
+        </div>
+        <div id="torchDiagBox" class="morse-readout muted hidden" style="margin-top: 12px; font-size: 11px; line-height: 1.5; white-space: pre-wrap;"></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="txStartBtn" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          TRANSMIT
+        </button>
+        <button id="txExportGifBtn" class="btn btn-emerald">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          EXPORT .GIF
+        </button>
+      </div>
+
+      <button id="txExportVideoBtn" class="btn" style="width:100%; margin-top:10px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        EXPORT VIDEO WITH SOUND (.WEBM / .MP4)
+      </button>
+
+      <div id="videoPreviewBox" class="gif-preview-box hidden">
+        <video id="videoPreviewPlayer" playsinline controls muted style="width:84px; height:84px; border-radius:8px; background:#000; border:1px solid var(--border-bright);"></video>
+        <div style="flex:1; min-width:0;">
+          <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--amber);">VIDEO + AUDIO READY</div>
+          <div id="videoPreviewMeta" style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-top:2px;">—</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+            <button id="videoShareBtn" class="btn btn-sm btn-emerald">SHARE VIDEO</button>
+            <button id="videoSaveBtn" class="btn btn-sm">SAVE</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gifPreviewBox" class="gif-preview-box hidden">
+        <img id="gifPreviewImg" alt="Generated Morse GIF">
+        <div style="flex:1; min-width:0;">
+          <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--emerald);">GIF FILE READY</div>
+          <div id="gifPreviewMeta" style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-top:2px;">—</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+            <button id="gifShareBtn" class="btn btn-sm btn-emerald">SHARE .GIF</button>
+            <button id="gifSaveBtn" class="btn btn-sm">SAVE</button>
+            <button id="gifTestDecodeBtn" class="btn btn-sm">TEST DECODE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POP GRID (5x5 OPTICAL BEACON) -->
+    <div id="tx-mode-pop" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            POP 5&times;5 Optical Card
+          </div>
+          <button id="popNightBtn" class="btn btn-sm">NIGHT RED</button>
+        </div>
+
+        <div class="pop-stage">
+          <canvas id="popBeacon" width="640" height="640" aria-label="Flashing 5x5 POP optical card"></canvas>
+          <div class="pop-kicker">LIVE SELF-CHECK (LENS ON THIS SCREEN)</div>
+          <div id="popLensText" class="pop-lens-text">LOCKING ONTO CARD...</div>
+          <div id="popFrameMeta" class="meta-row" style="margin-top:4px; justify-content:center;">—</div>
+        </div>
+
+        <div class="slider-group" style="margin-bottom: 14px;">
+          <div class="slider-label"><span>FRAME HOLD</span><strong id="popHoldVal">180ms</strong></div>
+          <input type="range" id="popHold" min="120" max="320" step="10" value="180">
+        </div>
+
+        <div class="btn-row">
+          <button id="popPauseBtn" class="btn btn-primary">PAUSE CARD</button>
+          <button id="popExportGifBtn" class="btn btn-emerald">EXPORT POP .GIF</button>
+        </div>
+
+        <div id="popGifPreviewBox" class="gif-preview-box hidden">
+          <img id="popGifPreviewImg" alt="Generated POP Grid GIF">
+          <div style="flex:1; min-width:0;">
+            <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--emerald);">POP .GIF FILE READY</div>
+            <div id="popGifPreviewMeta" style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-top:2px;">—</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+              <button id="popGifShareBtn" class="btn btn-sm btn-emerald">SHARE .GIF</button>
+              <button id="popGifSaveBtn" class="btn btn-sm">SAVE</button>
+              <button id="popGifTestDecodeBtn" class="btn btn-sm">TEST DECODE</button>
+            </div>
+          </div>
+        </div>
+
+        <p style="font-size:12px; color:var(--text-muted); margin:12px 0 0; line-height:1.5;">
+          Point the receiving camera at this live canvas card directly (4 corner finders + center clock, up to 74B open / 46 chars AES-256-GCM). Exported .GIFs are for offline file sharing &amp; Decode .GIF.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: REAL-TIME LIGHT CHAT -->
+  <section id="tab-chat" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Two-Way Light Chat (Zero-Signal)
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="chatFlipCamBtn" class="btn btn-sm">REAR CAM</button>
+          <button id="chatCamToggleBtn" class="btn btn-sm btn-primary">START RX</button>
+        </div>
+      </div>
+
+      <div class="chat-stage">
+        <video id="chatVideo" playsinline muted autoplay></video>
+        <div id="chatMorseReticle" class="reticle" style="width:52px; height:52px;"></div>
+        <div id="chatPopReticle" class="pop-reticle hidden" style="width:46%;"></div>
+        <div class="camera-hud">
+          <span class="hud-pill" id="chatCamHud">RX: STANDBY</span>
+          <span class="hud-pill" id="chatWpmHud">AUTO-WPM</span>
+        </div>
+      </div>
+
+      <div class="sub-tabs two" style="margin-bottom:10px;">
+        <button class="sub-tab-btn active" data-chat-proto="morse">MORSE (LIVE TYPE / LED)</button>
+        <button class="sub-tab-btn" data-chat-proto="pop">POP 5&times;5 (FAST / AES)</button>
+      </div>
+
+      <div id="chatLiveBeacon" class="chat-live-beacon">
+        <span id="chatBeaconLabel">LIVE BEACON: IDLE</span>
+        <span id="chatQueueLabel" style="color:var(--amber);">QUEUE: 0</span>
+      </div>
+
+      <div id="chatPopInline" class="chat-pop-inline hidden">
+        <canvas id="chatPopCanvas" width="380" height="380"></canvas>
+        <div id="chatPopStatus" style="font-family:var(--mono); font-size:11px; color:var(--amber); margin-bottom:6px;">BROADCASTING POP CARD...</div>
+        <button id="chatPopStopBtn" class="btn btn-sm btn-danger">STOP CARD</button>
+      </div>
+
+      <div class="toggle-grid" style="margin-bottom:10px;">
+        <div class="toggle-item on" data-chat-opt="liveType"><span>Live Type</span><div class="switch"></div></div>
+        <div class="toggle-item on" data-chat-opt="audio"><span>Audio</span><div class="switch"></div></div>
+        <div class="toggle-item" data-chat-opt="torch"><span>LED Torch</span><div class="switch"></div></div>
+      </div>
+
+      <div id="chatFeed" class="chat-feed"></div>
+
+      <div class="chat-composer">
+        <button id="chatMicBtn" class="btn btn-mic" title="Speech-to-Text Dictation" aria-label="Speech to Text">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+        <input type="text" id="chatInput" placeholder="Type or speak message..." autocomplete="off">
+        <button id="chatSendBtn" class="btn btn-primary" style="padding:0 14px;">SEND</button>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; margin-top:10px;">
+        <input type="password" id="chatPassphrase" placeholder="Optional shared passphrase (POP AES-GCM)..." autocomplete="off" style="font-size:13px; padding:8px 10px;">
+        <button id="chatClearBtn" class="btn btn-sm">CLEAR</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: RECEIVE -->
+  <section id="tab-receive" class="tab-panel">
+    <div class="sub-tabs five" id="rxSubTabs">
+      <button class="sub-tab-btn active" data-rx-tab="camera">CAM</button>
+      <button class="sub-tab-btn" data-rx-tab="pop">POP</button>
+      <button class="sub-tab-btn" data-rx-tab="mic">MIC</button>
+      <button class="sub-tab-btn" data-rx-tab="gif">.GIF</button>
+      <button class="sub-tab-btn" data-rx-tab="tap">TAP</button>
+    </div>
+
+    <div id="rx-panel-camera">
+      <div class="card">
+        <div class="camera-stage">
+          <video id="rxVideo" playsinline muted autoplay></video>
+          <div id="rxReticle" class="reticle"></div>
+          <div class="camera-hud">
+            <span class="hud-pill" id="rxLumReadout">LUM: 0</span>
+            <span class="hud-pill" id="rxStateReadout">IDLE</span>
+          </div>
+        </div>
+        <canvas id="rxScope" class="scope-canvas"></canvas>
+
+        <div class="btn-row" style="margin-bottom: 12px;">
+          <button id="rxCamToggleBtn" class="btn btn-primary">START CAMERA</button>
+          <button id="rxCalibrateBtn" class="btn">CALIBRATE AMBIENT</button>
+        </div>
+
+        <div class="toggle-item on" id="rxAutoWpmToggle" style="margin-bottom: 12px;">
+          <span>Auto-WPM Adaptive Speed <strong id="rxDetectedWpm" style="color:var(--emerald); margin-left:6px;">(15 WPM)</strong></span>
+          <div class="switch"></div>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label"><span>SENSITIVITY OFFSET</span><strong id="rxSensVal">+35</strong></div>
+          <input type="range" id="rxSensitivity" min="10" max="120" value="35">
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>MANUAL / INITIAL SPEED</span><strong id="rxWpmVal">15 WPM</strong></div>
+          <input type="range" id="rxWpm" min="5" max="30" value="15">
+        </div>
+      </div>
+    </div>
+
+    <div id="rx-panel-pop" class="hidden">
+      <div class="card">
+        <div class="camera-stage" style="aspect-ratio: 3 / 4;">
+          <video id="rxPopVideo" playsinline muted autoplay></video>
+          <div id="rxPopReticle" class="pop-reticle"></div>
+          <div class="camera-hud">
+            <span class="hud-pill" id="rxPopContrast">CONTRAST: 0</span>
+            <span class="hud-pill" id="rxPopState">IDLE</span>
+          </div>
+        </div>
+        <button id="rxPopCamToggleBtn" class="btn btn-primary" style="width:100%; margin-bottom:10px;">START POP CAMERA</button>
+        <div id="rxPopMeta" style="font-family:var(--mono); font-size:11px; color:var(--text-muted); text-align:center;">
+          Aim at the live POP canvas card on the sender screen. Outer border aligns with the solid amber box; 5&times;5 grid sits inside the dashed guide.
+        </div>
+      </div>
+    </div>
+
+    <div id="rx-panel-mic" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+            Microphone Audio Morse Decoder
+          </div>
+          <span class="badge" id="rxMicHud">IDLE</span>
+        </div>
+        <canvas id="rxMicScope" class="scope-canvas" style="height:96px;"></canvas>
+        <button id="rxMicToggleBtn" class="btn btn-primary" style="width:100%; margin-bottom:12px;">START MIC LISTENER</button>
+        <div class="slider-group">
+          <div class="slider-label"><span>TONE THRESHOLD</span><strong id="rxMicThreshVal">125</strong></div>
+          <input type="range" id="rxMicThresh" min="40" max="220" value="125">
+        </div>
+        <div style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-top:6px;">
+          Listens for CW tones (350–1200 Hz) via offline Web Audio FFT with Auto-WPM timing.
+        </div>
+      </div>
+    </div>
+
+    <div id="rx-panel-gif" class="hidden">
+      <div class="card">
+        <div class="dropzone" id="gifDropzone">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div style="font-family:var(--mono); font-weight:700; margin-top:6px;">DROP .GIF OR TAP TO SELECT</div>
+          <p>Auto-detects both Morse Beacon .GIFs and 5&times;5 POP Grid .GIFs — 100% offline &amp; exact.</p>
+          <input type="file" id="gifFileInput" accept="image/gif,.gif" class="hidden">
+        </div>
+        <div id="gifDecodePreview" class="gif-preview-box hidden">
+          <img id="gifDecodeImg" alt="Uploaded GIF">
+          <div>
+            <div style="font-family:var(--mono); font-size:12px; color:var(--emerald); font-weight:700;">DECODED FROM GIF</div>
+            <div id="gifDecodeMeta" style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-top:4px;">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="rx-panel-tap" class="hidden">
+      <div class="card">
+        <div id="rxTapPad" class="telegraph-pad">
+          <div style="font-size: 16px;">HOLD TO FLASH / TAP IN RHYTHM</div>
+          <div style="font-size: 11px; color: var(--text-muted); font-weight: 400;">Touch, Mouse, or Spacebar</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Decoded Output</div>
+        <div style="display:flex; gap:6px;">
+          <button id="rxSaveBtn" class="btn btn-sm">SAVE</button>
+          <button id="rxCopyBtn" class="btn btn-sm">COPY</button>
+          <button id="rxClearBtn" class="btn btn-sm btn-danger">CLEAR</button>
+        </div>
+      </div>
+      <div class="morse-readout" id="rxMorseOut" style="font-size:13px; margin-bottom:8px; min-height:38px;"></div>
+      <div class="morse-readout emerald" id="rxTextOut" style="font-size:17px; min-height:52px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+          Decrypt Received Message
+        </div>
+        <span id="decAutoBadge" class="badge hidden">SHORT-MORSE DETECTED</span>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input type="password" id="decPassphrase" placeholder="Enter shared passphrase..." autocomplete="off">
+        <button id="decRunBtn" class="btn btn-emerald">DECRYPT</button>
+      </div>
+      <div class="sub-tabs two" style="margin-bottom:10px;">
+        <button class="sub-tab-btn active" data-dec-mode="fast">FAST LIVE · RANGE TOY</button>
+        <button class="sub-tab-btn" data-dec-mode="gcm">MAX SEC (AES-256-GCM)</button>
+      </div>
+      <div id="decResultBox" class="morse-readout muted">Decrypted plaintext will appear here...</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Local Message History</div>
+        <button id="histClearBtn" class="btn btn-sm">CLEAR LOG</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <div style="font-family:var(--mono); font-size:12px; color:var(--text-dim); text-align:center; padding:12px;">No messages logged yet.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: TRAINER -->
+  <section id="tab-trainer" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          Koch Progression
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button id="kochPrevBtn" class="btn btn-sm">-</button>
+          <span id="kochLevelLabel" style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--amber);">LVL 1 (2 CHARS)</span>
+          <button id="kochNextBtn" class="btn btn-sm">+</button>
+        </div>
+      </div>
+      <div id="kochChips" class="koch-chips"></div>
+      <div class="meta-row" style="margin-top:10px;">
+        <span>Auto-unlocks next char at <strong>&ge;90%</strong> accuracy (10+ trials)</span>
+      </div>
+    </div>
+
+    <div class="sub-tabs two" id="trSubTabs">
+      <button class="sub-tab-btn active" data-tr-tab="receive">RECEIVE DRILL</button>
+      <button class="sub-tab-btn" data-tr-tab="send">SEND DRILL (KEYER)</button>
+    </div>
+
+    <div class="sub-tabs" id="trSourceTabs" style="margin-top:-6px;">
+      <button class="sub-tab-btn active" data-tr-src="koch">KOCH CHARS</button>
+      <button class="sub-tab-btn" data-tr-src="qcodes">Q-CODES / SOS</button>
+      <button class="sub-tab-btn" data-tr-src="saved">MY SAVED</button>
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat-box"><div class="val" id="trStreak">0</div><div class="lbl">Streak</div></div>
+      <div class="stat-box"><div class="val" id="trAcc">0%</div><div class="lbl">Accuracy</div></div>
+      <div class="stat-box"><div class="val" id="trTrials">0</div><div class="lbl">Session</div></div>
+    </div>
+
+    <div id="tr-panel-receive" class="card">
+      <div id="trFlasher" class="trainer-flasher">PRESS PLAY TO START</div>
+      <div class="btn-row" style="margin-bottom:12px;">
+        <button id="trPlayBtn" class="btn btn-primary">PLAY SIGNAL</button>
+        <button id="trReplayBtn" class="btn">REPLAY</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input type="text" id="trAnswerInput" placeholder="Type what you saw/heard..." autocomplete="off">
+        <button id="trCheckBtn" class="btn btn-emerald">CHECK</button>
+      </div>
+      <div id="trFeedback" style="font-family:var(--mono); font-size:13px; min-height:22px; margin-bottom:10px;"></div>
+      <div style="font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-bottom:6px;">QUICK-TAP UNLOCKED CHARS:</div>
+      <div id="trQuickKeys" class="koch-chips"></div>
+    </div>
+
+    <div id="tr-panel-send" class="card hidden">
+      <div style="text-align:center; margin-bottom:12px;">
+        <div style="font-family:var(--mono); font-size:11px; color:var(--text-muted);">TRANSMIT THIS TARGET:</div>
+        <div id="trSendTarget" style="font-family:var(--mono); font-size:44px; font-weight:700; color:var(--amber); letter-spacing:0.15em; margin:4px 0;">K</div>
+        <div id="trSendHint" style="font-family:var(--mono); font-size:14px; color:var(--text-dim);">-.-</div>
+      </div>
+      <div id="trKeyPad" class="telegraph-pad" style="min-height:130px; margin-bottom:10px;">
+        <div>STRAIGHT KEY</div>
+        <div style="font-size:11px; color:var(--text-muted); font-weight:400;">Tap = Dot &bull; Hold = Dash &bull; Spacebar</div>
+      </div>
+      <div class="morse-readout" id="trSendLive" style="text-align:center; min-height:42px;"></div>
+      <div id="trSendFeedback" style="font-family:var(--mono); font-size:13px; text-align:center; margin-top:8px; min-height:20px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Farnsworth &amp; Drill Settings</div>
+      </div>
+      <div class="toggle-grid" style="margin-bottom:12px;">
+        <div class="toggle-item on" data-tr-opt="audio"><span>Audio</span><div class="switch"></div></div>
+        <div class="toggle-item on" data-tr-opt="light"><span>Light Flash</span><div class="switch"></div></div>
+        <div class="toggle-item" data-tr-opt="weak"><span>Focus Weak</span><div class="switch"></div></div>
+        <div class="toggle-item" data-tr-opt="group3"><span>3-Char Group</span><div class="switch"></div></div>
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>CHARACTER SPEED</span><strong id="trCharWpmVal">18 WPM</strong></div>
+        <input type="range" id="trCharWpm" min="10" max="30" value="18">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>EFFECTIVE SPACING (FARNSWORTH)</span><strong id="trEffWpmVal">10 WPM</strong></div>
+        <input type="range" id="trEffWpm" min="5" max="30" value="10">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Per-Letter Accuracy Heatmap</div>
+        <button id="trResetStatsBtn" class="btn btn-sm btn-danger">RESET STATS</button>
+      </div>
+      <div id="trHeatmap" class="heatmap-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: CHART -->
+  <section id="tab-chart" class="tab-panel">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Interactive ITU Morse Chart (Tap to Play)
+        </div>
+      </div>
+      <div id="chartGrid" class="chart-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Short-Morse Encryption Alphabet &amp; ITU Timing</div>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
+        Morse-encrypted payloads are encoded into the <strong>16 shortest Morse letters</strong> (nibbles <code>0x0–0xF</code>) instead of digits, cutting live flash time by ~35%:
+      </p>
+      <div class="morse-readout emerald" style="font-size:13px; margin-bottom:12px;">
+        0:E(.) 1:T(-) 2:I(..) 3:A(.-) 4:N(-.) 5:M(--) 6:S(...) 7:U(..-) 8:R(.-.) 9:W(.--) A:D(-..) B:K(-.-) C:G(--.) D:O(---) E:H(....) F:V(...-)
+      </div>
+      <div style="font-family:var(--mono); font-size:12px; color:var(--text-muted); line-height:1.7;">
+        &bull; <strong>Dot (.)</strong> = 1 unit ON (1200 / WPM ms)<br>
+        &bull; <strong>Dash (-)</strong> = 3 units ON<br>
+        &bull; <strong>Intra-character gap</strong> = 1 unit OFF<br>
+        &bull; <strong>Inter-character gap</strong> = 3 units OFF<br>
+        &bull; <strong>Inter-word gap</strong> = 7 units OFF
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- FULL-SCREEN TRANSMIT OVERLAY -->
+<div id="flashOverlay" class="flash-overlay">
+  <div class="flash-hud" id="flashHudTop">TRANSMITTING...</div>
+  <div class="flash-progress-wrap"><div class="flash-progress-bar" id="flashProgressBar"></div></div>
+  <div class="flash-hud">TAP ANYWHERE TO STOP</div>
+</div>
+
+<!-- GIF SAVE HELPER MODAL -->
+<div id="gifSaveModal" class="save-modal hidden">
+  <div class="save-modal-card">
+    <div style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--amber); letter-spacing:0.08em;">SAVE ANIMATED .GIF</div>
+    <img id="gifSaveModalImg" alt="Long-press to save GIF">
+    <div id="gifSaveModalHint" style="font-size:12px; color:var(--text-muted); line-height:1.45; margin-bottom:12px;">
+      Download triggered. If your browser or preview window blocked it, <strong>press &amp; hold the image above</strong> to save it to your phone.
+    </div>
+    <div class="btn-row">
+      <button id="gifSaveModalRetry" class="btn btn-sm btn-emerald">DOWNLOAD</button>
+      <button id="gifSaveModalClose" class="btn btn-sm">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="transmit">
+    <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    TRANSMIT
+  </button>
+  <button class="nav-btn" data-tab="chat">
+    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    CHAT
+  </button>
+  <button class="nav-btn" data-tab="receive">
+    <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    RECEIVE
+  </button>
+  <button class="nav-btn" data-tab="trainer">
+    <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+    TRAINER
+  </button>
+  <button class="nav-btn" data-tab="chart">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    CHART
+  </button>
+</nav>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     1. CORE MORSE DICTIONARY & TIMING
+     ========================================================================== */
+  const MORSE_MAP = {
+    'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+    'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+    'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
+    '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.',
+    '.':'.-.-.-',',':'--..--','?':'..--..','/':'-..-.','!':'-.-.--','-':'-....-','(':'-.--.',')':'-.--.-',
+    '&':'.-...',':':'---...',';':'-.-.-.','=':'-...-','+':'.-.-.','@':'.--.-.'
+  };
+  const REVERSE_MORSE = Object.fromEntries(Object.entries(MORSE_MAP).map(([k, v]) => [v, k]));
+  const SHORT_MORSE_HEX = ['E','T','I','A','N','M','S','U','R','W','D','K','G','O','H','V'];
+  const SHORT_MORSE_IDX = Object.fromEntries(SHORT_MORSE_HEX.map((c, i) => [c, i]));
+  const KOCH_ORDER = ['K','M','R','S','U','A','P','T','L','O','W','I','.','N','J','E','F','0','Y',',','V','G','5','/','Q','9','Z','H','3','8','B','?','4','2','7','C','1','D','6','X'];
+
+  function textToMorseString(text) {
+    return text.toUpperCase().trim().split(/\s+/).filter(Boolean).map(word =>
+      Array.from(word).map(ch => MORSE_MAP[ch] || '').filter(Boolean).join(' ')
+    ).filter(Boolean).join(' / ');
+  }
+
+  function buildPulseTimeline(text, charWpm, effWpm = charWpm) {
+    const unit = 1200 / charWpm;
+    let interChar = 3 * unit;
+    let interWord = 7 * unit;
+    if (effWpm < charWpm) {
+      const ta = (60 * charWpm - 37.2 * effWpm) / (charWpm * effWpm);
+      interChar = Math.max(interChar, (3 * ta / 19) * 1000);
+      interWord = Math.max(interWord, (7 * ta / 19) * 1000);
+    }
+    const words = text.toUpperCase().trim().split(/\s+/).filter(Boolean);
+    const events = [];
+    words.forEach((word, wIdx) => {
+      const chars = Array.from(word).filter(ch => MORSE_MAP[ch]);
+      chars.forEach((ch, cIdx) => {
+        const code = MORSE_MAP[ch];
+        for (let i = 0; i < code.length; i++) {
+          events.push({ on: true, duration: code[i] === '-' ? 3 * unit : unit, ch });
+          if (i < code.length - 1) events.push({ on: false, duration: unit });
+        }
+        if (cIdx < chars.length - 1) events.push({ on: false, duration: interChar });
+      });
+      if (wIdx < words.length - 1) events.push({ on: false, duration: interWord });
+    });
+    return events;
+  }
+
+  function estimateDurationSec(text, wpm) {
+    return buildPulseTimeline(text, wpm, wpm).reduce((acc, e) => acc + e.duration, 0) / 1000;
+  }
+
+  function sleep(ms, signal) {
+    return new Promise((resolve, reject) => {
+      const id = setTimeout(resolve, ms);
+      if (signal) {
+        signal.addEventListener('abort', () => { clearTimeout(id); reject(new Error('ABORTED')); }, { once: true });
+      }
+    });
+  }
+
+  /* ==========================================================================
+     2. UI HELPERS
+     ========================================================================== */
+  function showToast(msg, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    container.innerHTML = '';
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    el.addEventListener('click', () => el.remove());
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.2s ease';
+      setTimeout(() => el.remove(), 220);
+    }, 2800);
+  }
+
+  function copyToClipboard(text) {
+    if (!text) return;
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('Copied to clipboard', 'ok'); }
+    catch { showToast('Copy failed', 'err'); }
+    ta.remove();
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  function isEmbeddedPreview() {
+    try { return window.self !== window.top; } catch { return true; }
+  }
+
+  let modalSaveCtx = null;
+  function triggerDirectDownload(dataUrl, blob, filename) {
+    const useUrl = blob ? URL.createObjectURL(blob) : dataUrl;
+    const a = document.createElement('a');
+    a.href = useUrl; a.download = filename; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    if (blob) setTimeout(() => URL.revokeObjectURL(useUrl), 4000);
+  }
+
+  function saveGifBlob(blob, dataUrl, filename) {
+    if (!blob && !dataUrl) { showToast('Generate a .GIF first', 'warn'); return; }
+    triggerDirectDownload(dataUrl, blob, filename);
+    if (isEmbeddedPreview()) {
+      modalSaveCtx = { blob, dataUrl, filename };
+      document.getElementById('gifSaveModalImg').src = dataUrl;
+      document.getElementById('gifSaveModal').classList.remove('hidden');
+      showToast('If preview blocked download, press & hold the GIF to save.', 'warn');
+    } else {
+      showToast(`Saved ${filename}`, 'ok');
+    }
+  }
+
+  document.getElementById('gifSaveModalClose').addEventListener('click', () => document.getElementById('gifSaveModal').classList.add('hidden'));
+  document.getElementById('gifSaveModal').addEventListener('click', e => { if (e.target.id === 'gifSaveModal') e.currentTarget.classList.add('hidden'); });
+  document.getElementById('gifSaveModalRetry').addEventListener('click', () => {
+    if (!modalSaveCtx) return;
+    triggerDirectDownload(modalSaveCtx.dataUrl, null, modalSaveCtx.filename);
+    showToast(`Download retried (${modalSaveCtx.filename})`, 'ok');
+  });
+
+  async function shareGifBlob(blob, dataUrl, filename, isEncrypted) {
+    if (!blob) { showToast('Generate a .GIF first', 'warn'); return; }
+    const shareText = isEncrypted
+      ? 'Decode this encrypted flashing signal with our secret word in SIGNAL // MORSE.'
+      : 'Decode this flashing signal in SIGNAL // MORSE.';
+    try {
+      const file = new File([blob], filename, { type: 'image/gif' });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'SIGNAL // MORSE', text: shareText });
+        showToast('Shared .GIF!', 'ok');
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+    saveGifBlob(blob, dataUrl, filename);
+  }
+
+  /* ==========================================================================
+     3. AUDIO, HAPTICS & WAKE LOCK
+     ========================================================================== */
+  const AudioEngine = (() => {
+    let ctx = null, osc = null, gain = null, active = false;
+    function ensureCtx() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+    function on(freq = 650) {
+      const c = ensureCtx();
+      if (!c || active) return;
+      active = true;
+      osc = c.createOscillator(); gain = c.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, c.currentTime);
+      gain.gain.setValueAtTime(0.0001, c.currentTime);
+      gain.gain.linearRampToValueAtTime(0.42, c.currentTime + 0.005);
+      osc.connect(gain); gain.connect(c.destination); osc.start();
+    }
+    function off() {
+      if (!ctx || !active || !gain || !osc) return;
+      active = false;
+      const now = ctx.currentTime, g = gain, o = osc;
+      gain = null; osc = null;
+      g.gain.cancelScheduledValues(now);
+      g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), now);
+      g.gain.linearRampToValueAtTime(0.0001, now + 0.005);
+      setTimeout(() => { try { o.stop(); o.disconnect(); g.disconnect(); } catch {} }, 15);
+    }
+    return { on, off, ensureCtx };
+  })();
+
+  function triggerVibrate(ms) {
+    if (navigator.vibrate) { try { navigator.vibrate(ms); } catch {} }
+  }
+
+  const WakeLockMgr = (() => {
+    let sentinel = null, wanted = false;
+    async function acquire() {
+      wanted = true;
+      if (!('wakeLock' in navigator) || sentinel) return;
+      try {
+        sentinel = await navigator.wakeLock.request('screen');
+        sentinel.addEventListener('release', () => { sentinel = null; });
+      } catch {}
+    }
+    async function release() {
+      wanted = false;
+      if (sentinel) { try { await sentinel.release(); } catch {} sentinel = null; }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && wanted) acquire();
+    });
+    return { acquire, release };
+  })();
+
+  /* ==========================================================================
+     4. PHYSICAL FLASHLIGHT (TORCH) CONTROLLER
+     ========================================================================== */
+  const TorchController = (() => {
+    let stream = null, track = null, hiddenVideo = null, supported = null, lastReason = '', diagLog = [];
+    let pendingPromise = Promise.resolve();
+
+    function updateBadge(text, cls = '') {
+      const b = document.getElementById('torchBadge');
+      b.textContent = text; b.className = 'badge ' + cls;
+    }
+    function isIOS() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    async function attachHiddenVideo(mediaStream) {
+      if (!hiddenVideo) {
+        hiddenVideo = document.createElement('video');
+        hiddenVideo.setAttribute('playsinline', '');
+        hiddenVideo.setAttribute('autoplay', '');
+        hiddenVideo.muted = true;
+        hiddenVideo.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;bottom:0;right:0;z-index:-1;';
+        document.body.appendChild(hiddenVideo);
+      }
+      hiddenVideo.srcObject = mediaStream;
+      try { await hiddenVideo.play(); } catch {}
+    }
+    async function probeTrackForTorch(t) {
+      let hasTorch = false;
+      const caps = t.getCapabilities ? t.getCapabilities() : {};
+      if (caps && caps.torch) hasTorch = true;
+      if (!hasTorch && typeof ImageCapture !== 'undefined') {
+        try {
+          const ic = new ImageCapture(t);
+          const photoCaps = await ic.getPhotoCapabilities();
+          if (photoCaps && Array.isArray(photoCaps.fillLightMode) &&
+              (photoCaps.fillLightMode.includes('torch') || photoCaps.fillLightMode.includes('flash'))) hasTorch = true;
+        } catch {}
+      }
+      if (!hasTorch && t.applyConstraints) {
+        try {
+          await t.applyConstraints({ advanced: [{ torch: true }] });
+          await t.applyConstraints({ advanced: [{ torch: false }] });
+          hasTorch = true; diagLog.push('Fallback applyConstraints probe succeeded.');
+        } catch {}
+      }
+      return { hasTorch, caps };
+    }
+    async function tryOpenTrack(videoConstraints) {
+      const s = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      const t = s.getVideoTracks()[0];
+      await attachHiddenVideo(s);
+      await new Promise(r => setTimeout(r, 200));
+      const { hasTorch, caps } = await probeTrackForTorch(t);
+      return { s, t, hasTorch, caps };
+    }
+    async function init() {
+      if (track && track.readyState === 'live' && supported) return true;
+      const inFrame = isEmbeddedPreview();
+      diagLog = [
+        `SecureContext: ${window.isSecureContext} (${location.protocol})`,
+        `Embedded iFrame: ${inFrame}`,
+        `Platform: ${isIOS() ? 'iOS/iPadOS' : (/Android/i.test(navigator.userAgent) ? 'Android' : 'Desktop/Other')}`
+      ];
+      if (!window.isSecureContext) {
+        supported = false; lastReason = 'Physical LED requires HTTPS or localhost.';
+        diagLog.push('ERR: ' + lastReason); updateBadge('TORCH: NEEDS HTTPS', 'warn'); return false;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        supported = false; lastReason = 'Camera/Torch API unavailable in this browser.';
+        diagLog.push('ERR: ' + lastReason); updateBadge('TORCH: UNAVAILABLE', 'warn'); return false;
+      }
+      if (isIOS()) {
+        supported = false; lastReason = 'Apple Safari blocks web apps from controlling the physical LED flashlight.';
+        diagLog.push('ERR: ' + lastReason); updateBadge('TORCH: iOS BLOCKED', 'warn'); return false;
+      }
+      try {
+        let attempt = await tryOpenTrack({ facingMode: { ideal: 'environment' } });
+        diagLog.push(`Default rear cam: "${attempt.t.label || 'unnamed'}" | torch=${attempt.hasTorch}`);
+        if (!attempt.hasTorch && navigator.mediaDevices.enumerateDevices) {
+          attempt.s.getTracks().forEach(tr => tr.stop());
+          const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+          cams.sort((a, b) => (/back|rear|env|0/i.test(b.label) ? 1 : 0) - (/back|rear|env|0/i.test(a.label) ? 1 : 0));
+          for (const cam of cams) {
+            try {
+              const cand = await tryOpenTrack({ deviceId: { exact: cam.deviceId } });
+              diagLog.push(` - "${cam.label || cam.deviceId.slice(0,8)}": torch=${cand.hasTorch}`);
+              if (cand.hasTorch) { attempt = cand; break; }
+              cand.s.getTracks().forEach(tr => tr.stop());
+            } catch (e) { diagLog.push(` - cam open failed: ${e.name}`); }
+          }
+        }
+        if (attempt.hasTorch) {
+          stream = attempt.s; track = attempt.t; supported = true; lastReason = '';
+          diagLog.push('STATUS: Physical LED Torch locked and ready.');
+          updateBadge('TORCH: READY', 'ok'); return true;
+        }
+        attempt.s.getTracks().forEach(tr => tr.stop());
+        release(); supported = false; lastReason = 'No camera with LED torch capability found.';
+        diagLog.push('ERR: ' + lastReason); updateBadge('TORCH: NO LED', 'warn'); return false;
+      } catch (err) {
+        release(); supported = false;
+        lastReason = err.name === 'NotAllowedError'
+          ? (inFrame ? 'LED blocked in preview — tap SAVE & host over HTTPS.' : 'Camera permission denied.')
+          : `Torch init failed (${err.name}).`;
+        diagLog.push(`ERR: ${err.name} — ${lastReason}`);
+        updateBadge(inFrame ? 'TORCH: PREVIEW' : 'TORCH: BLOCKED', 'warn');
+        return false;
+      }
+    }
+    function set(state) {
+      if (!supported || !track || track.readyState !== 'live') return Promise.resolve();
+      const val = !!state;
+      pendingPromise = pendingPromise.then(async () => {
+        try { await track.applyConstraints({ advanced: [{ torch: val }] }); }
+        catch { try { await track.applyConstraints({ torch: val }); } catch {} }
+      });
+      return pendingPromise;
+    }
+    function release() {
+      if (track) { try { track.applyConstraints({ advanced: [{ torch: false }] }); } catch {} track.stop(); track = null; }
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+      if (hiddenVideo) hiddenVideo.srcObject = null;
+    }
+    return { init, set, release, isSupported: () => supported, getLastReason: () => lastReason, getDiagnostics: () => diagLog.join('\n') };
+  })();
+
+  /* ==========================================================================
+     5. CRYPTOGRAPHY ENGINE (MORSE-ONLY SHORT-MORSE HEX)
+     ========================================================================== */
+  const CryptoEngine = (() => {
+    const enc = new TextEncoder(), dec = new TextDecoder();
+    function bytesToShortMorse(bytes) {
+      let out = '';
+      for (let i = 0; i < bytes.length; i++) out += SHORT_MORSE_HEX[(bytes[i] >> 4) & 0xF] + SHORT_MORSE_HEX[bytes[i] & 0xF];
+      return out;
+    }
+    function shortMorseToBytes(str) {
+      const clean = str.toUpperCase().replace(/[^A-Z]/g, '');
+      if (clean.length < 2 || clean.length % 2 !== 0) throw new Error('Invalid Short-Morse ciphertext length');
+      const bytes = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < bytes.length; i++) {
+        const hi = SHORT_MORSE_IDX[clean[i * 2]], lo = SHORT_MORSE_IDX[clean[i * 2 + 1]];
+        if (hi === undefined || lo === undefined) throw new Error('Non-Short-Morse character detected');
+        bytes[i] = (hi << 4) | lo;
+      }
+      return bytes;
+    }
+    function looksLikeShortMorse(str) {
+      const clean = str.toUpperCase().replace(/\s+/g, '');
+      if (clean.length < 4 || clean.length % 2 !== 0) return false;
+      for (let i = 0; i < clean.length; i++) if (SHORT_MORSE_IDX[clean[i]] === undefined) return false;
+      return true;
+    }
+    async function deriveKey(passphrase, saltBytes, algName, iterations) {
+      if (!crypto || !crypto.subtle) throw new Error('Web Crypto requires HTTPS or localhost');
+      const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+        baseKey, { name: algName, length: 256 }, false, ['encrypt', 'decrypt']
+      );
+    }
+    async function encrypt(plaintext, passphrase, mode = 'fast') {
+      if (!passphrase) throw new Error('Passphrase required');
+      const plainBytes = enc.encode(plaintext);
+      if (mode === 'fast') {
+        // Range toy (Morse-only): 1-byte salt, AES-CTR, no MAC
+        const saltByte = crypto.getRandomValues(new Uint8Array(1));
+        const saltFull = new Uint8Array(16);
+        saltFull.set(enc.encode('SIGNAL_MORSE_v1')); saltFull[15] = saltByte[0];
+        const key = await deriveKey(passphrase, saltFull, 'AES-CTR', 10000);
+        const counter = new Uint8Array(16); counter[0] = saltByte[0];
+        const cipherBytes = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CTR', counter, length: 64 }, key, plainBytes));
+        const combined = new Uint8Array(1 + cipherBytes.length);
+        combined[0] = saltByte[0]; combined.set(cipherBytes, 1);
+        return bytesToShortMorse(combined);
+      } else {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await deriveKey(passphrase, iv, 'AES-GCM', 40000);
+        const cipherBytes = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBytes));
+        const combined = new Uint8Array(12 + cipherBytes.length);
+        combined.set(iv, 0); combined.set(cipherBytes, 12);
+        return bytesToShortMorse(combined);
+      }
+    }
+    async function decrypt(shortMorseStr, passphrase, mode = 'fast') {
+      if (!passphrase) throw new Error('Passphrase required');
+      const combined = shortMorseToBytes(shortMorseStr);
+      if (mode === 'fast') {
+        if (combined.length < 2) throw new Error('Ciphertext too short');
+        const saltByte = combined[0], cipherBytes = combined.slice(1);
+        const saltFull = new Uint8Array(16);
+        saltFull.set(enc.encode('SIGNAL_MORSE_v1')); saltFull[15] = saltByte;
+        const key = await deriveKey(passphrase, saltFull, 'AES-CTR', 10000);
+        const counter = new Uint8Array(16); counter[0] = saltByte;
+        return dec.decode(await crypto.subtle.decrypt({ name: 'AES-CTR', counter, length: 64 }, key, cipherBytes));
+      } else {
+        if (combined.length < 28) throw new Error('GCM ciphertext too short');
+        const iv = combined.slice(0, 12), cipherBytes = combined.slice(12);
+        const key = await deriveKey(passphrase, iv, 'AES-GCM', 40000);
+        return dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBytes));
+      }
+    }
+    return { encrypt, decrypt, looksLikeShortMorse };
+  })();
+
+  /* ==========================================================================
+     5B. POP FRAME 5x5 OPTICAL CODEC (MAX_PAYLOAD=74, SYNC_SEQ=63)
+     ========================================================================== */
+  const PopCodec = (() => {
+    const FINDERS = [0, 4, 20, 24], CLOCK = 12;
+    const DATA_IX = [1,2,3,5,6,7,8,9,10,11,13,14,15,16,17,18,19,21,22,23];
+    const SYNC_SEQ = 63, MAX_PAYLOAD = 74;
+
+    function layoutOf(size) {
+      const pad = size * 0.11, gap = size * 0.055;
+      return { pad, gap, cell: (size - pad * 2 - gap * 4) / 5 };
+    }
+    function crc4(data16) {
+      let crc = 0;
+      for (let i = 0; i < 16; i++) {
+        const bit = (data16 >> (15 - i)) & 1, top = (crc >> 3) & 1;
+        crc = ((crc << 1) & 0xf) | bit;
+        if (top) crc ^= 0x3;
+      }
+      return crc & 0xf;
+    }
+    function crc16(bytes) {
+      let crc = 0xffff;
+      for (const b of bytes) {
+        crc ^= b << 8;
+        for (let i = 0; i < 8; i++) crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xffff) : ((crc << 1) & 0xffff);
+      }
+      return crc;
+    }
+    function packFrame(seq, data10) {
+      const core = ((seq & 63) << 10) | (data10 & 1023);
+      return (core << 4) | crc4(core);
+    }
+    function unpackFrame(bits20) {
+      const check = bits20 & 0xf, core = (bits20 >> 4) & 0xffff;
+      if (crc4(core) !== check) return null;
+      return { seq: (core >> 10) & 63, data: core & 1023 };
+    }
+    function frameToCells(bits20, clockOn) {
+      const cells = new Array(25).fill(false);
+      for (const f of FINDERS) cells[f] = true;
+      cells[CLOCK] = !!clockOn;
+      for (let b = 0; b < 20; b++) cells[DATA_IX[b]] = ((bits20 >> (19 - b)) & 1) === 1;
+      return cells;
+    }
+    function cellsToBits(cells) {
+      let bits = 0;
+      for (let b = 0; b < 20; b++) bits = (bits << 1) | (cells[DATA_IX[b]] ? 1 : 0);
+      return bits;
+    }
+    function encodeBytes(payload, flags = 0) {
+      if (payload.length > MAX_PAYLOAD) throw new Error(`Message too long for POP loop (${payload.length}/${MAX_PAYLOAD} bytes)`);
+      const body = new Uint8Array(2 + payload.length + 2);
+      body[0] = payload.length; body[1] = flags & 0xff; body.set(payload, 2);
+      const sum = crc16(body.subarray(0, 2 + payload.length));
+      body[2 + payload.length] = sum >> 8; body[2 + payload.length + 1] = sum & 0xff;
+      const frames = [];
+      let acc = 0, accBits = 0, seq = 0;
+      for (const b of body) {
+        for (let i = 7; i >= 0; i--) {
+          acc = (acc << 1) | ((b >> i) & 1); accBits++;
+          if (accBits === 10) { frames.push(packFrame(seq++, acc)); acc = 0; accBits = 0; }
+        }
+      }
+      if (accBits) frames.push(packFrame(seq++, acc << (10 - accBits)));
+      const sync = packFrame(SYNC_SEQ, 0x2aa);
+      return [sync, sync, ...frames];
+    }
+    function finishChunks(chunks) {
+      if (!chunks.has(0)) return null;
+      const bits = [];
+      for (let s = 0; chunks.has(s); s++) {
+        const d = chunks.get(s);
+        for (let i = 9; i >= 0; i--) bits.push((d >> i) & 1);
+      }
+      if (bits.length < 32) return null;
+      const bytes = [];
+      for (let i = 0; i + 8 <= bits.length; i += 8) {
+        let b = 0;
+        for (let k = 0; k < 8; k++) b = (b << 1) | bits[i + k];
+        bytes.push(b);
+      }
+      const len = bytes[0];
+      if (len > MAX_PAYLOAD) return null;
+      const need = 2 + len + 2;
+      if (bytes.length < need) return null;
+      const got = (bytes[need - 2] << 8) | bytes[need - 1];
+      if (got !== crc16(bytes.slice(0, need - 2))) return null;
+      return { flags: bytes[1], payload: Uint8Array.from(bytes.slice(2, 2 + len)) };
+    }
+    function createAssembler() {
+      const chunks = new Map(); let last = null;
+      return {
+        reset() { chunks.clear(); last = null; },
+        push(seq, data10) {
+          if (seq === SYNC_SEQ) return last;
+          if (chunks.get(seq) !== data10) {
+            chunks.set(seq, data10);
+            const done = finishChunks(chunks);
+            if (done) last = done;
+          }
+          return last;
+        },
+        get last() { return last; }
+      };
+    }
+    function startVotes(cells) { const v = { on: new Array(25).fill(0), n: 0 }; addVote(v, cells); return v; }
+    function addVote(v, cells) { if (!v) return; v.n++; for (let i = 0; i < 25; i++) if (cells[i]) v.on[i]++; }
+    function voteCells(v) { return v.on.map(n => n * 2 >= v.n); }
+
+    function createReader() {
+      const asm = createAssembler();
+      let lastClock = null, lastCells = null, result = null, stable = null, since = 0, pending = null, pendingSince = 0, votes = null;
+      function takePerfect(cells) {
+        const clock = !!cells[CLOCK];
+        if (lastClock !== null && clock !== lastClock && lastCells) {
+          const frame = unpackFrame(cellsToBits(lastCells));
+          if (frame) {
+            const done = asm.push(frame.seq, frame.data);
+            if (done) result = done;
+            else if (asm.last == null) result = null;
+          }
+        }
+        lastClock = clock; lastCells = cells; return result;
+      }
+      function takeNoisy(cells, now) {
+        const clock = !!cells[CLOCK];
+        if (stable === null) { stable = clock; since = now; votes = startVotes(cells); return result; }
+        if (clock === stable) { pending = null; if (now - since > 36) addVote(votes, cells); return result; }
+        if (pending !== clock) { pending = clock; pendingSince = now; return result; }
+        if (now - pendingSince < 36) return result;
+        if (votes && votes.n > 0) {
+          const maj = voteCells(votes);
+          maj[CLOCK] = stable;
+          for (const f of FINDERS) maj[f] = true;
+          const frame = unpackFrame(cellsToBits(maj));
+          if (frame) {
+            const done = asm.push(frame.seq, frame.data);
+            if (done) result = done;
+          }
+        }
+        stable = clock; since = now; pending = null; votes = startVotes(cells); return result;
+      }
+      return {
+        perfect: takePerfect, noisy: takeNoisy,
+        reset() { asm.reset(); lastClock = lastCells = result = stable = votes = pending = null; },
+        get result() { return result; }
+      };
+    }
+    function luminancesToCells(lumas) {
+      const sorted = lumas.slice().sort((a, b) => a - b);
+      const lo = sorted[1], hi = sorted[sorted.length - 2];
+      if (hi - lo < 16) return null;
+      const mid = (lo + hi) / 2;
+      const cells = lumas.map(v => v > mid);
+      if (FINDERS.filter(i => cells[i]).length < 3) return null;
+      for (const f of FINDERS) cells[f] = true;
+      return cells;
+    }
+    async function derivePopKey(passphrase, iv) {
+      if (!crypto || !crypto.subtle) throw new Error('Web Crypto requires HTTPS or localhost');
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: iv, iterations: 20000, hash: 'SHA-256' },
+        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+      );
+    }
+    async function seal(text, passphrase) {
+      const plain = new TextEncoder().encode(text);
+      if (!passphrase) return { payload: plain, flags: 0 };
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await derivePopKey(passphrase, iv);
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
+      const payload = new Uint8Array(iv.length + ct.length);
+      payload.set(iv, 0); payload.set(ct, iv.length);
+      return { payload, flags: 1 };
+    }
+    async function openSeal(packed, passphrase) {
+      if (!(packed.flags & 1)) return new TextDecoder().decode(packed.payload);
+      if (!passphrase) throw new Error('SEALED');
+      if (packed.payload.length < 28) throw new Error('SHORT');
+      const iv = packed.payload.slice(0, 12), ct = packed.payload.slice(12);
+      const key = await derivePopKey(passphrase, iv);
+      return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct));
+    }
+    return { layoutOf, frameToCells, encodeBytes, createReader, luminancesToCells, seal, openSeal, MAX_PAYLOAD, SYNC_SEQ };
+  })();
+
+  /* ==========================================================================
+     6. PURE JS GIF89a ENCODER & DECODER (MORSE + POP 5x5)
+        Full-frame opaque GIFs use GCE packed=0x00 (do-not-dispose, never 0x04).
+     ========================================================================== */
+  const GifEngine = (() => {
+    function lzwEncode(pixels, minCodeSize = 2) {
+      const clearCode = 1 << minCodeSize, eoiCode = clearCode + 1;
+      let codeSize = minCodeSize + 1, nextCode = eoiCode + 1, dict = new Map();
+      const outBytes = []; let bitBuf = 0, bitCount = 0;
+      function writeCode(code) {
+        bitBuf |= (code << bitCount); bitCount += codeSize;
+        while (bitCount >= 8) { outBytes.push(bitBuf & 0xFF); bitBuf >>= 8; bitCount -= 8; }
+      }
+      writeCode(clearCode);
+      let prefix = pixels[0];
+      for (let i = 1; i < pixels.length; i++) {
+        const k = pixels[i], key = (prefix << 8) | k;
+        if (dict.has(key)) { prefix = dict.get(key); }
+        else {
+          writeCode(prefix);
+          if (nextCode < 4096) { dict.set(key, nextCode++); if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++; }
+          else { writeCode(clearCode); dict.clear(); codeSize = minCodeSize + 1; nextCode = eoiCode + 1; }
+          prefix = k;
+        }
+      }
+      writeCode(prefix); writeCode(eoiCode);
+      if (bitCount > 0) outBytes.push(bitBuf & 0xFF);
+      const blocks = [minCodeSize];
+      for (let i = 0; i < outBytes.length; i += 255) { const ch = outBytes.slice(i, i + 255); blocks.push(ch.length, ...ch); }
+      blocks.push(0x00);
+      return new Uint8Array(blocks);
+    }
+
+    function createBeaconPixels(size, isOn) {
+      const px = new Uint8Array(size * size), cx = size / 2, cy = size / 2;
+      const rCore = size * 0.28, rGlow = size * 0.40, rRing = size * 0.44;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const d = Math.hypot(x - cx, y - cy);
+          let c = 0;
+          if (isOn) { if (d <= rCore) c = 3; else if (d <= rGlow) c = 2; else if (d <= rRing) c = 1; }
+          else if (d <= rCore && d >= rCore - 2) c = 1;
+          px[y * size + x] = c;
+        }
+      }
+      return px;
+    }
+
+    function encodeMorseGif(events, redMode = false) {
+      const size = 120;
+      const palette = redMode ? [10,12,16, 55,16,18, 150,28,28, 239,68,68] : [10,12,16, 45,52,66, 160,175,195, 255,255,255];
+      const onData = lzwEncode(createBeaconPixels(size, true), 2);
+      const offData = lzwEncode(createBeaconPixels(size, false), 2);
+      const chunks = [], push = arr => chunks.push(new Uint8Array(arr));
+      push([0x47,0x49,0x46,0x38,0x39,0x61]);
+      push([size & 0xFF, size >> 8, size & 0xFF, size >> 8, 0x91, 0x00, 0x00]);
+      push(palette);
+      push([0x21,0xFF,0x0B, 0x4E,0x45,0x54,0x53,0x43,0x41,0x50,0x45,0x32,0x2E,0x30, 0x03,0x01,0x00,0x00,0x00]);
+      const fullEvents = [{ on: false, duration: 800 }, ...events, { on: false, duration: 1400 }];
+      const imgDesc = [0x2C, 0,0, 0,0, size & 0xFF, size >> 8, size & 0xFF, size >> 8, 0];
+      for (const ev of fullEvents) {
+        const delayCs = Math.max(2, Math.round(ev.duration / 10));
+        // GCE packed=0x00 (do-not-dispose for full opaque frame; never 0x04)
+        push([0x21, 0xF9, 0x04, 0x00, delayCs & 0xFF, (delayCs >> 8) & 0xFF, 0x00, 0x00]);
+        push(imgDesc);
+        chunks.push(ev.on ? onData : offData);
+      }
+      push([0x3B]);
+      const out = new Uint8Array(chunks.reduce((a, b) => a + b.length, 0));
+      let off = 0; for (const c of chunks) { out.set(c, off); off += c.length; }
+      return new Blob([out], { type: 'image/gif' });
+    }
+
+    function createPopFramePixels(size, cells) {
+      const px = new Uint8Array(size * size);
+      const { pad, gap, cell } = PopCodec.layoutOf(size);
+      for (let i = 0; i < 25; i++) {
+        const r = Math.floor(i / 5), c = i % 5;
+        const x0 = Math.round(pad + c * (cell + gap)), y0 = Math.round(pad + r * (cell + gap));
+        const x1 = Math.round(x0 + cell), y1 = Math.round(y0 + cell), col = cells[i] ? 3 : 1;
+        for (let y = y0; y < y1; y++) { const row = y * size; for (let x = x0; x < x1; x++) px[row + x] = col; }
+      }
+      return px;
+    }
+
+    function encodePopGif(words, holdMs = 180, redMode = false) {
+      const size = 150;
+      const palette = redMode ? [7,9,13, 26,34,48, 150,28,28, 255,77,58] : [7,9,13, 26,34,48, 170,120,12, 255,176,0];
+      const chunks = [], push = arr => chunks.push(new Uint8Array(arr));
+      push([0x47,0x49,0x46,0x38,0x39,0x61]);
+      push([size & 0xFF, size >> 8, size & 0xFF, size >> 8, 0x91, 0x00, 0x00]);
+      push(palette);
+      push([0x21,0xFF,0x0B, 0x4E,0x45,0x54,0x53,0x43,0x41,0x50,0x45,0x32,0x2E,0x30, 0x03,0x01,0x00,0x00,0x00]);
+      const imgDesc = [0x2C, 0,0, 0,0, size & 0xFF, size >> 8, size & 0xFF, size >> 8, 0];
+      const delayCs = Math.max(4, Math.round(holdMs / 10));
+      let clockOn = false;
+      for (let i = 0; i < words.length + 1; i++) {
+        clockOn = !clockOn;
+        const lzw = lzwEncode(createPopFramePixels(size, PopCodec.frameToCells(words[i % words.length], clockOn)), 2);
+        // GCE packed=0x00 (do-not-dispose for full opaque frame; never 0x04)
+        push([0x21, 0xF9, 0x04, 0x00, delayCs & 0xFF, (delayCs >> 8) & 0xFF, 0x00, 0x00]);
+        push(imgDesc);
+        chunks.push(lzw);
+      }
+      push([0x3B]);
+      const out = new Uint8Array(chunks.reduce((a, b) => a + b.length, 0));
+      let off = 0; for (const c of chunks) { out.set(c, off); off += c.length; }
+      return new Blob([out], { type: 'image/gif' });
+    }
+
+    function lzwDecode(data, offset, minCodeSize, pixelCount) {
+      const clearCode = 1 << minCodeSize, eoiCode = clearCode + 1;
+      let codeSize = minCodeSize + 1, nextCode = eoiCode + 1;
+      const bytes = []; let pos = offset;
+      while (pos < data.length) {
+        const len = data[pos++]; if (len === 0) break;
+        for (let i = 0; i < len && pos < data.length; i++) bytes.push(data[pos++]);
+      }
+      let bitPos = 0;
+      function readCode() {
+        let code = 0;
+        for (let i = 0; i < codeSize; i++) {
+          const byteIdx = bitPos >> 3, bitIdx = bitPos & 7;
+          if (byteIdx < bytes.length && ((bytes[byteIdx] >> bitIdx) & 1)) code |= (1 << i);
+          bitPos++;
+        }
+        return code;
+      }
+      const pixels = new Uint8Array(pixelCount);
+      let pxIdx = 0, dict = [];
+      const resetDict = () => { dict = []; for (let i = 0; i < clearCode; i++) dict[i] = [i]; codeSize = minCodeSize + 1; nextCode = eoiCode + 1; };
+      resetDict();
+      let prev = null;
+      while (pxIdx < pixelCount) {
+        const code = readCode();
+        if (code === clearCode) { resetDict(); prev = null; continue; }
+        if (code === eoiCode) break;
+        let entry = (code < dict.length && dict[code]) ? dict[code] : (code === nextCode && prev ? prev.concat(prev[0]) : null);
+        if (!entry) break;
+        for (let i = 0; i < entry.length && pxIdx < pixelCount; i++) pixels[pxIdx++] = entry[i];
+        if (prev && nextCode < 4096) {
+          dict[nextCode++] = prev.concat(entry[0]);
+          if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+        }
+        prev = entry;
+      }
+      return { pixels, nextPos: pos };
+    }
+
+    function samplePopFromIndexedFrame(pixels, w, h, ct) {
+      if (!ct || w !== h || w < 50) return null;
+      const { pad, gap, cell } = PopCodec.layoutOf(w);
+      const lumas = [];
+      for (let i = 0; i < 25; i++) {
+        const r = Math.floor(i / 5), c = i % 5;
+        const cx = Math.min(w - 1, Math.max(0, Math.round(pad + c * (cell + gap) + cell * 0.5)));
+        const cy = Math.min(h - 1, Math.max(0, Math.round(pad + r * (cell + gap) + cell * 0.5)));
+        const cIdx = pixels[cy * w + cx] * 3;
+        lumas.push(0.299 * ct[cIdx] + 0.587 * ct[cIdx + 1] + 0.114 * ct[cIdx + 2]);
+      }
+      return PopCodec.luminancesToCells(lumas);
+    }
+
+    function decodeGif(arrayBuffer) {
+      const data = new Uint8Array(arrayBuffer);
+      const header = String.fromCharCode(...data.slice(0, 6));
+      if (header !== 'GIF89a' && header !== 'GIF87a') throw new Error('Not a valid GIF file');
+      const packed = data[10], hasGct = (packed & 0x80) !== 0;
+      const gctSize = hasGct ? (1 << ((packed & 0x07) + 1)) : 0;
+      let pos = 13, gct = null;
+      if (hasGct) { gct = data.slice(pos, pos + gctSize * 3); pos += gctSize * 3; }
+
+      const frames = [], popReader = PopCodec.createReader();
+      let popDecoded = null, currentDelayMs = 100;
+
+      while (pos < data.length) {
+        const blockId = data[pos++];
+        if (blockId === 0x3B) break;
+        if (blockId === 0x21) {
+          const label = data[pos++];
+          if (label === 0xF9) {
+            const size = data[pos++];
+            currentDelayMs = Math.max(10, (data[pos + 1] | (data[pos + 2] << 8)) * 10);
+            pos += size + 1;
+          } else {
+            while (pos < data.length) { const subLen = data[pos++]; if (subLen === 0) break; pos += subLen; }
+          }
+        } else if (blockId === 0x2C) {
+          const w = data[pos + 4] | (data[pos + 5] << 8), h = data[pos + 6] | (data[pos + 7] << 8), lPacked = data[pos + 8];
+          pos += 9;
+          let ct = gct;
+          if (lPacked & 0x80) { const lctSize = 1 << ((lPacked & 0x07) + 1); ct = data.slice(pos, pos + lctSize * 3); pos += lctSize * 3; }
+          const minCodeSize = data[pos++];
+          const { pixels, nextPos } = lzwDecode(data, pos, minCodeSize, w * h);
+          pos = nextPos;
+
+          const popCells = samplePopFromIndexedFrame(pixels, w, h, ct);
+          if (popCells) { const res = popReader.perfect(popCells); if (res) popDecoded = res; }
+
+          const centerIdx = Math.floor(h / 2) * w + Math.floor(w / 2);
+          const cIdx = pixels[centerIdx] * 3;
+          const lum = ct ? (0.299 * ct[cIdx] + 0.587 * ct[cIdx + 1] + 0.114 * ct[cIdx + 2]) : 0;
+          frames.push({ lum, duration: currentDelayMs });
+        } else break;
+      }
+
+      if (popDecoded) return { type: 'pop', packed: popDecoded, frameCount: frames.length };
+      if (frames.length < 2) throw new Error('No animation frames found in GIF');
+
+      const minLum = Math.min(...frames.map(f => f.lum)), maxLum = Math.max(...frames.map(f => f.lum));
+      const threshold = (minLum + maxLum) / 2, merged = [];
+      for (const f of frames) {
+        const on = f.lum > threshold;
+        if (merged.length && merged[merged.length - 1].on === on) merged[merged.length - 1].duration += f.duration;
+        else merged.push({ on, duration: f.duration });
+      }
+      while (merged.length && !merged[0].on) merged.shift();
+      while (merged.length && !merged[merged.length - 1].on) merged.pop();
+      const onPulses = merged.filter(m => m.on).map(m => m.duration);
+      if (!onPulses.length) throw new Error('No light pulses detected in GIF');
+
+      const unitMs = Math.min(...onPulses);
+      let morse = '';
+      for (const m of merged) {
+        if (m.on) morse += (m.duration >= unitMs * 2.0) ? '-' : '.';
+        else { if (m.duration >= unitMs * 5.2) morse += ' / '; else if (m.duration >= unitMs * 2.0) morse += ' '; }
+      }
+      const text = morse.split(' / ').map(w => w.trim().split(/\s+/).map(c => REVERSE_MORSE[c] || '?').join('')).join(' ');
+      return { type: 'morse', morse, text, unitMs, frameCount: frames.length };
+    }
+
+    return { encodeMorseGif, encodePopGif, decodeGif };
+  })();
+
+  /* ==========================================================================
+     7. SAVED MESSAGES VAULT, HISTORY & SHARED TRANSMIT STATE
+     ========================================================================== */
+  const txState = {
+    txMode: 'morse', screen: true, torch: false, audio: true, vibrate: false, red: false, loop: false,
+    wpm: 15, freq: 650, encEnabled: false, encMode: 'fast', transmitting: false, abortCtrl: null
+  };
+  const txInput = document.getElementById('txInput');
+  const txMorsePreview = document.getElementById('txMorsePreview');
+  const txEstTime = document.getElementById('txEstTime');
+  const txCharCount = document.getElementById('txCharCount');
+  const encPassphrase = document.getElementById('encPassphrase');
+  const encCipherPreview = document.getElementById('encCipherPreview');
+  const encPreviewWrap = document.getElementById('encPreviewWrap');
+
+  const SavedMessagesStore = (() => {
+    const KEY = 'signal_morse_saved_v1';
+    function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } }
+    function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 25))); } catch {} }
+    function add(text) {
+      const clean = (text || '').trim();
+      if (!clean) { showToast('Type or receive a message first', 'warn'); return; }
+      const list = load(), idx = list.indexOf(clean);
+      if (idx !== -1) list.splice(idx, 1);
+      list.unshift(clean); save(list); render(); showToast('Saved to quick messages!', 'ok');
+    }
+    function remove(idx) { const list = load(); list.splice(idx, 1); save(list); render(); showToast('Removed saved message', 'warn'); }
+    function render() {
+      const wrap = document.getElementById('txSavedWrap'), el = document.getElementById('txSavedList'), list = load();
+      if (!list.length) { wrap.classList.add('hidden'); el.innerHTML = ''; return; }
+      wrap.classList.remove('hidden');
+      el.innerHTML = list.map((msg, idx) => `
+        <div class="saved-chip">
+          <span class="saved-chip-text" data-load-saved="${idx}" title="${msg.replace(/"/g, '&quot;')}">${msg.replace(/</g, '&lt;')}</span>
+          <button class="saved-chip-del" data-del-saved="${idx}" aria-label="Delete saved message">&times;</button>
+        </div>
+      `).join('');
+      el.querySelectorAll('[data-load-saved]').forEach(span => {
+        span.addEventListener('click', () => { txInput.value = list[+span.dataset.loadSaved]; updateTxPreview(); showToast('Loaded saved message', 'ok'); });
+      });
+      el.querySelectorAll('[data-del-saved]').forEach(btn => {
+        btn.addEventListener('click', e => { e.stopPropagation(); remove(+btn.dataset.delSaved); });
+      });
+    }
+    return { add, remove, render, getAll: load };
+  })();
+
+  const HistoryStore = (() => {
+    const KEY = 'signal_morse_history_v1';
+    function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } }
+    function save(list) { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 30))); } catch {} }
+    function add(dir, text) {
+      if (!text || !text.trim()) return;
+      const list = load();
+      list.unshift({ dir, text: text.trim(), ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+      save(list); render();
+    }
+    function clear() { save([]); render(); }
+    function render() {
+      const el = document.getElementById('historyList'), list = load();
+      if (!list.length) {
+        el.innerHTML = '<div style="font-family:var(--mono); font-size:12px; color:var(--text-dim); text-align:center; padding:12px;">No messages logged yet.</div>';
+        return;
+      }
+      el.innerHTML = list.map((item, idx) => `
+        <div class="history-item">
+          <div style="min-width:0; flex:1;">
+            <div class="history-meta">${item.dir} &bull; ${item.ts}</div>
+            <div class="history-text">${item.text.replace(/</g, '&lt;')}</div>
+          </div>
+          <button class="btn btn-sm" data-copy-hist="${idx}">COPY</button>
+        </div>
+      `).join('');
+      el.querySelectorAll('[data-copy-hist]').forEach(btn => {
+        btn.addEventListener('click', () => copyToClipboard(list[+btn.dataset.copyHist].text));
+      });
+    }
+    return { add, clear, render };
+  })();
+
+  /* ==========================================================================
+     8. POP GRID TRANSMITTER (DEFINED BEFORE TAB BAR CALLS popTx.stop())
+        Seals raw text directly with PopCodec.seal (AES-256-GCM, 12B IV, 20k PBKDF2).
+        Center clock toggles on its own boolean every frame (never frameIndex % 2).
+     ========================================================================== */
+  const popTx = (() => {
+    const canvas = document.getElementById('popBeacon');
+    const lensText = document.getElementById('popLensText');
+    const frameMeta = document.getElementById('popFrameMeta');
+    const holdInput = document.getElementById('popHold');
+    const holdVal = document.getElementById('popHoldVal');
+    const nightBtn = document.getElementById('popNightBtn');
+    const pauseBtn = document.getElementById('popPauseBtn');
+    const lens = PopCodec.createReader();
+
+    let words = [], frameIndex = 0, clockOn = false, timer = 0, red = false, sealing = 0, paused = false;
+
+    const holdMs = () => Number(holdInput.value);
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+    function draw(cells) {
+      const css = canvas.clientWidth || 300, dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(css * dpr); canvas.height = Math.round(css * dpr);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, css, css);
+      ctx.fillStyle = '#07090d'; roundRect(ctx, 0, 0, css, css, 20); ctx.fill();
+      const { pad, gap, cell } = PopCodec.layoutOf(css);
+      const onCol = red ? '#ff4d3a' : '#f59e0b', offCol = '#1a2230';
+      for (let i = 0; i < 25; i++) {
+        const r = Math.floor(i / 5), c = i % 5, x = pad + c * (cell + gap), y = pad + r * (cell + gap);
+        ctx.fillStyle = cells[i] ? onCol : offCol;
+        roundRect(ctx, x, y, cell, cell, Math.max(5, cell * 0.22)); ctx.fill();
+        if (!cells[i]) { ctx.strokeStyle = '#2a3548'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      }
+      canvas.dataset.dpr = String(dpr);
+    }
+    function readCanvas() {
+      const css = canvas.clientWidth || 300, dpr = Number(canvas.dataset.dpr || 1);
+      const img = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height);
+      const { pad, gap, cell } = PopCodec.layoutOf(css), lumas = [];
+      for (let i = 0; i < 25; i++) {
+        const r = Math.floor(i / 5), c = i % 5;
+        const x0 = Math.max(0, Math.floor((pad + c * (cell + gap) + cell * 0.32) * dpr));
+        const y0 = Math.max(0, Math.floor((pad + r * (cell + gap) + cell * 0.32) * dpr));
+        const x1 = Math.min(img.width, Math.ceil(x0 + cell * 0.36 * dpr)), y1 = Math.min(img.height, Math.ceil(y0 + cell * 0.36 * dpr));
+        let sum = 0, n = 0;
+        for (let py = y0; py < y1; py += 2) for (let px = x0; px < x1; px += 2) {
+          const o = (py * img.width + px) * 4;
+          sum += 0.299 * img.data[o] + 0.587 * img.data[o + 1] + 0.114 * img.data[o + 2]; n++;
+        }
+        lumas.push(n ? sum / n : 0);
+      }
+      return PopCodec.luminancesToCells(lumas);
+    }
+    function stop() { clearTimeout(timer); timer = 0; }
+    const getPass = () => (txState.encEnabled ? encPassphrase.value : '');
+
+    function tick() {
+      if (!words.length || paused || txState.txMode !== 'pop') return;
+      clockOn = !clockOn;
+      draw(PopCodec.frameToCells(words[frameIndex], clockOn));
+      const seen = readCanvas();
+      if (seen) {
+        const packed = lens.perfect(seen);
+        if (packed) {
+          const phrase = getPass();
+          PopCodec.openSeal(packed, phrase)
+            .then(txt => { lensText.textContent = txt || '—'; lensText.classList.remove('bad'); })
+            .catch(() => { lensText.textContent = phrase ? 'SEALED — KEY MISMATCH' : 'SEALED CARD'; lensText.classList.add('bad'); });
+        }
+      }
+      frameIndex = (frameIndex + 1) % words.length;
+      timer = setTimeout(tick, holdMs());
+    }
+    async function rebuild() {
+      const mine = ++sealing; stop(); lens.reset(); lensText.classList.remove('bad');
+      const rawText = txInput.value.trim();
+      if (!rawText) {
+        words = []; draw(PopCodec.frameToCells(0, false));
+        lensText.textContent = 'TYPE A MESSAGE'; frameMeta.textContent = 'Card stays dark until you enter text.';
+        return;
+      }
+      const phrase = getPass();
+      if (txState.encEnabled && !phrase) {
+        words = []; draw(PopCodec.frameToCells(0, false));
+        lensText.textContent = 'ENTER PASSPHRASE TO SEAL'; lensText.classList.add('bad');
+        frameMeta.textContent = 'Encryption enabled — waiting for passphrase.';
+        return;
+      }
+      lensText.textContent = phrase ? 'SEALING (AES-256-GCM)...' : 'BUILDING CARD...';
+      try {
+        // POP always seals the raw message directly with PopCodec.seal (never CryptoEngine.encrypt)
+        const sealed = await PopCodec.seal(rawText, phrase);
+        if (mine !== sealing) return;
+        words = PopCodec.encodeBytes(sealed.payload, sealed.flags);
+        frameIndex = 0; clockOn = false;
+        const secs = (words.length * holdMs()) / 1000;
+        frameMeta.textContent = `${words.length} frames • ${secs.toFixed(1)}s loop • ${sealed.flags ? 'AES-256-GCM' : 'OPEN'} • ${sealed.payload.length}/${PopCodec.MAX_PAYLOAD}B`;
+        if (!paused && txState.txMode === 'pop') requestAnimationFrame(tick);
+      } catch (err) {
+        words = []; draw(PopCodec.frameToCells(0, false));
+        lensText.textContent = err.message || 'Could not build POP card'; lensText.classList.add('bad');
+      }
+    }
+
+    holdInput.addEventListener('input', () => { holdVal.textContent = `${holdMs()}ms`; });
+    holdInput.addEventListener('change', rebuild);
+    nightBtn.addEventListener('click', () => { red = !red; nightBtn.classList.toggle('btn-danger', red); canvas.classList.toggle('red', red); });
+    pauseBtn.addEventListener('click', () => {
+      paused = !paused; pauseBtn.textContent = paused ? 'RESUME CARD' : 'PAUSE CARD';
+      if (paused) stop(); else if (words.length) tick();
+    });
+
+    let lastPopGifBlob = null, lastPopGifDataUrl = null, lastPopGifEnc = false;
+    document.getElementById('popExportGifBtn').addEventListener('click', async () => {
+      if (!words.length) { showToast('Enter a valid message first', 'warn'); return; }
+      try {
+        const blob = GifEngine.encodePopGif(words, holdMs(), red);
+        const dataUrl = await blobToDataUrl(blob);
+        lastPopGifBlob = blob; lastPopGifDataUrl = dataUrl; lastPopGifEnc = !!getPass();
+        document.getElementById('popGifPreviewImg').src = dataUrl;
+        document.getElementById('popGifPreviewMeta').textContent = `${(blob.size / 1024).toFixed(1)} KB • ${words.length} frames • ${holdMs()}ms/frame`;
+        document.getElementById('popGifPreviewBox').classList.remove('hidden');
+        HistoryStore.add(lastPopGifEnc ? 'POP GIF [ENC]' : 'POP GIF', txInput.value.trim());
+        showToast('POP 5×5 .GIF ready for file sharing!', 'ok');
+      } catch (e) { showToast('POP GIF Export failed: ' + e.message, 'err'); }
+    });
+    document.getElementById('popGifShareBtn').addEventListener('click', () => shareGifBlob(lastPopGifBlob, lastPopGifDataUrl, 'signal-pop.gif', lastPopGifEnc));
+    document.getElementById('popGifSaveBtn').addEventListener('click', () => saveGifBlob(lastPopGifBlob, lastPopGifDataUrl, 'signal-pop.gif'));
+    document.getElementById('popGifTestDecodeBtn').addEventListener('click', () => testDecodeGeneratedGif(lastPopGifBlob, 'signal-pop.gif'));
+
+    return { rebuild, stop, get paused() { return paused; }, set paused(v) { paused = v; } };
+  })();
+
+  /* ==========================================================================
+     9. BOTTOM TAB NAVIGATION (popTx IS ALREADY DEFINED ABOVE)
+     ========================================================================== */
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      if (btn.dataset.tab === 'transmit' && txState.txMode === 'pop' && !popTx.paused) popTx.rebuild();
+      else popTx.stop();
+    });
+  });
+
+  /* ==========================================================================
+     10. TAB 1: MORSE TRANSMIT WIRING & MODE SWITCH
+     ========================================================================== */
+  async function getEffectiveMorseTxText() {
+    const raw = txInput.value.trim();
+    if (!raw) return '';
+    if (txState.encEnabled) {
+      if (!encPassphrase.value) throw new Error('Enter a passphrase for encryption');
+      // Never fall through to cleartext if encryption throws
+      return await CryptoEngine.encrypt(raw, encPassphrase.value, txState.encMode);
+    }
+    return raw;
+  }
+
+  let previewTimer = null;
+  function updateTxPreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(async () => {
+      if (txState.txMode === 'pop') {
+        encPreviewWrap.classList.add('hidden');
+        popTx.rebuild();
+        return;
+      }
+      const raw = txInput.value.trim();
+      if (!raw) {
+        encPreviewWrap.classList.add('hidden');
+        txMorsePreview.textContent = '—';
+        txEstTime.textContent = '0.0s';
+        txCharCount.textContent = '0';
+        return;
+      }
+      let payload = raw;
+      if (txState.encEnabled) {
+        if (!encPassphrase.value) {
+          encPreviewWrap.classList.remove('hidden');
+          encCipherPreview.textContent = 'Enter passphrase to encrypt (cleartext blocked)';
+          txMorsePreview.textContent = '—';
+          txEstTime.textContent = '0.0s';
+          txCharCount.textContent = '0';
+          return;
+        }
+        try {
+          payload = await CryptoEngine.encrypt(raw, encPassphrase.value, txState.encMode);
+          encPreviewWrap.classList.remove('hidden');
+          encCipherPreview.textContent = payload;
+        } catch (e) {
+          encPreviewWrap.classList.remove('hidden');
+          encCipherPreview.textContent = 'Encrypt Error: ' + e.message;
+          txMorsePreview.textContent = '—';
+          txEstTime.textContent = '0.0s';
+          txCharCount.textContent = '0';
+          return;
+        }
+      } else {
+        encPreviewWrap.classList.add('hidden');
+      }
+
+      txMorsePreview.textContent = textToMorseString(payload) || '—';
+      txEstTime.textContent = estimateDurationSec(payload, txState.wpm).toFixed(1) + 's';
+      txCharCount.textContent = payload.length;
+    }, 80);
+  }
+
+  document.querySelectorAll('[data-tx-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tx-mode]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      txState.txMode = btn.dataset.txMode;
+      const isPop = txState.txMode === 'pop';
+      document.getElementById('tx-mode-morse').classList.toggle('hidden', isPop);
+      document.getElementById('tx-mode-pop').classList.toggle('hidden', !isPop);
+      document.getElementById('txMorsePreviewWrap').classList.toggle('hidden', isPop);
+      document.getElementById('encModeTabs').classList.toggle('hidden', isPop);
+      document.getElementById('encFastNote').classList.toggle('hidden', isPop || txState.encMode !== 'fast');
+      document.getElementById('encPopNote').classList.toggle('hidden', !isPop);
+      if (isPop) {
+        encPreviewWrap.classList.add('hidden');
+        popTx.paused = false;
+        document.getElementById('popPauseBtn').textContent = 'PAUSE CARD';
+        popTx.rebuild();
+      } else {
+        popTx.stop();
+        updateTxPreview();
+      }
+    });
+  });
+
+  txInput.addEventListener('input', updateTxPreview);
+  encPassphrase.addEventListener('input', updateTxPreview);
+  document.getElementById('txSaveMsgBtn').addEventListener('click', () => SavedMessagesStore.add(txInput.value));
+  document.getElementById('txClearBtn').addEventListener('click', () => { txInput.value = ''; updateTxPreview(); });
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => { txInput.value = btn.dataset.preset; updateTxPreview(); }));
+
+  document.getElementById('encHeaderToggle').addEventListener('click', () => document.getElementById('encPanelBody').classList.toggle('hidden'));
+  document.getElementById('encEnableToggle').addEventListener('click', function() {
+    txState.encEnabled = !txState.encEnabled;
+    this.classList.toggle('on', txState.encEnabled);
+    const badge = document.getElementById('encStatusBadge');
+    badge.textContent = txState.encEnabled ? 'ON' : 'OFF';
+    badge.className = txState.encEnabled ? 'badge ok' : 'badge';
+    updateTxPreview();
+  });
+  document.querySelectorAll('[data-enc-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-enc-mode]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); txState.encMode = btn.dataset.encMode;
+      document.getElementById('encFastNote').classList.toggle('hidden', txState.txMode === 'pop' || txState.encMode !== 'fast');
+      updateTxPreview();
+    });
+  });
+
+  document.querySelectorAll('[data-tx-opt]').forEach(el => {
+    el.addEventListener('click', async () => {
+      const key = el.dataset.txOpt;
+      txState[key] = !txState[key];
+      el.classList.toggle(key === 'red' ? 'red-on' : 'on', txState[key]);
+      if (key === 'torch' && txState.torch) {
+        if (camState.running) await toggleCamera();
+        if (popCamState.running) await togglePopCamera();
+        const ok = await TorchController.init();
+        const diagBox = document.getElementById('torchDiagBox');
+        diagBox.textContent = TorchController.getDiagnostics();
+        diagBox.classList.remove('hidden');
+        if (!ok) {
+          txState.torch = false; el.classList.remove('on');
+          showToast(TorchController.getLastReason() || 'Physical LED Torch unavailable', 'warn');
+        } else showToast('Physical LED Torch ready!', 'ok');
+      }
+    });
+  });
+
+  document.getElementById('txTestTorchBtn').addEventListener('click', async () => {
+    if (camState.running) await toggleCamera();
+    if (popCamState.running) await togglePopCamera();
+    const ok = await TorchController.init();
+    const diagBox = document.getElementById('torchDiagBox');
+    diagBox.textContent = TorchController.getDiagnostics();
+    diagBox.classList.remove('hidden');
+    if (!ok) { showToast(TorchController.getLastReason() || 'LED Torch unavailable', 'warn'); return; }
+    showToast('Flashing physical LED for 1s...', 'ok');
+    await TorchController.set(true);
+    setTimeout(() => TorchController.set(false), 1000);
+  });
+
+  document.getElementById('txWpm').addEventListener('input', e => {
+    txState.wpm = +e.target.value;
+    document.getElementById('txWpmVal').textContent = `${txState.wpm} WPM (${Math.round(1200 / txState.wpm)}ms dot)`;
+    updateTxPreview();
+  });
+  document.getElementById('txFreq').addEventListener('input', e => {
+    txState.freq = +e.target.value;
+    document.getElementById('txFreqVal').textContent = `${txState.freq} Hz`;
+  });
+
+  const flashOverlay = document.getElementById('flashOverlay');
+  const flashHudTop = document.getElementById('flashHudTop');
+  const flashProgressBar = document.getElementById('flashProgressBar');
+
+  function stopTransmit() {
+    if (txState.abortCtrl) txState.abortCtrl.abort();
+    txState.transmitting = false;
+    AudioEngine.off(); TorchController.set(false); WakeLockMgr.release();
+    flashOverlay.classList.remove('active', 'lit', 'red-mode');
+  }
+  flashOverlay.addEventListener('click', stopTransmit);
+
+  document.getElementById('txStartBtn').addEventListener('click', async () => {
+    let payload = '';
+    try { payload = await getEffectiveMorseTxText(); }
+    catch (err) { showToast('Encryption failed: ' + err.message, 'err'); return; }
+    if (!payload) { showToast('Enter a message first', 'warn'); return; }
+
+    AudioEngine.ensureCtx();
+    WakeLockMgr.acquire();
+    if (txState.torch) {
+      if (camState.running) await toggleCamera();
+      if (popCamState.running) await togglePopCamera();
+      await TorchController.init();
+    }
+    const events = buildPulseTimeline(payload, txState.wpm, txState.wpm);
+    if (!events.length) return;
+    HistoryStore.add(txState.encEnabled ? 'TX [ENC]' : 'TX', payload);
+
+    txState.transmitting = true;
+    txState.abortCtrl = new AbortController();
+    const signal = txState.abortCtrl.signal;
+    flashOverlay.classList.add('active');
+    flashOverlay.classList.toggle('red-mode', txState.red);
+    const totalMs = events.reduce((a, e) => a + e.duration, 0);
+
+    try {
+      do {
+        let elapsed = 0;
+        for (const ev of events) {
+          if (signal.aborted) break;
+          if (ev.on) {
+            if (txState.screen) flashOverlay.classList.add('lit');
+            if (txState.torch) TorchController.set(true);
+            if (txState.audio) AudioEngine.on(txState.freq);
+            if (txState.vibrate) triggerVibrate(ev.duration);
+            if (ev.ch) flashHudTop.textContent = `TX: ${ev.ch} (${MORSE_MAP[ev.ch]})`;
+          } else {
+            flashOverlay.classList.remove('lit');
+            if (txState.torch) TorchController.set(false);
+            AudioEngine.off();
+          }
+          elapsed += ev.duration;
+          flashProgressBar.style.width = `${Math.min(100, (elapsed / totalMs) * 100)}%`;
+          await sleep(ev.duration, signal);
+        }
+        flashOverlay.classList.remove('lit');
+        if (txState.torch) TorchController.set(false);
+        AudioEngine.off();
+        if (txState.loop && !signal.aborted) { flashHudTop.textContent = 'LOOP PAUSE (3s)...'; await sleep(3000, signal); }
+      } while (txState.loop && !signal.aborted);
+    } catch {}
+    stopTransmit();
+  });
+
+  let lastMorseGifBlob = null, lastMorseGifDataUrl = null, lastMorseGifEnc = false;
+  document.getElementById('txExportGifBtn').addEventListener('click', async () => {
+    let payload = '';
+    try { payload = await getEffectiveMorseTxText(); }
+    catch (err) { showToast('Encryption failed: ' + err.message, 'err'); return; }
+    if (!payload) { showToast('Enter a message first', 'warn'); return; }
+    try {
+      const events = buildPulseTimeline(payload, txState.wpm, txState.wpm);
+      const blob = GifEngine.encodeMorseGif(events, txState.red);
+      const dataUrl = await blobToDataUrl(blob);
+      lastMorseGifBlob = blob; lastMorseGifDataUrl = dataUrl; lastMorseGifEnc = txState.encEnabled && !!encPassphrase.value;
+      document.getElementById('gifPreviewImg').src = dataUrl;
+      document.getElementById('gifPreviewMeta').textContent = `${(blob.size / 1024).toFixed(1)} KB • ${events.length} pulses • ${txState.wpm} WPM`;
+      document.getElementById('gifPreviewBox').classList.remove('hidden');
+      HistoryStore.add(lastMorseGifEnc ? 'GIF [ENC]' : 'GIF', payload);
+      showToast('Morse .GIF ready!', 'ok');
+    } catch (e) { showToast('GIF Export failed: ' + e.message, 'err'); }
+  });
+  document.getElementById('gifShareBtn').addEventListener('click', () => shareGifBlob(lastMorseGifBlob, lastMorseGifDataUrl, 'signal-morse.gif', lastMorseGifEnc));
+  document.getElementById('gifSaveBtn').addEventListener('click', () => saveGifBlob(lastMorseGifBlob, lastMorseGifDataUrl, 'signal-morse.gif'));
+  document.getElementById('gifTestDecodeBtn').addEventListener('click', () => testDecodeGeneratedGif(lastMorseGifBlob, 'signal-morse.gif'));
+
+  let lastVideoBlob = null, lastVideoExt = 'webm';
+  document.getElementById('txExportVideoBtn').addEventListener('click', async () => {
+    let payload = '';
+    try { payload = await getEffectiveMorseTxText(); }
+    catch (err) { showToast('Encryption failed: ' + err.message, 'err'); return; }
+    if (!payload) { showToast('Enter a message first', 'warn'); return; }
+    if (typeof MediaRecorder === 'undefined') { showToast('Video recording unsupported in this browser', 'warn'); return; }
+    const btn = document.getElementById('txExportVideoBtn'), orig = btn.innerHTML;
+    btn.disabled = true; btn.textContent = 'RECORDING VIDEO + AUDIO...';
+    try {
+      const events = buildPulseTimeline(payload, txState.wpm, txState.wpm);
+      const canvas = document.createElement('canvas'); canvas.width = 360; canvas.height = 360;
+      const ctx = canvas.getContext('2d');
+      const drawBeacon = isOn => {
+        ctx.fillStyle = '#0a0c10'; ctx.fillRect(0, 0, 360, 360);
+        if (isOn) {
+          const grad = ctx.createRadialGradient(180, 180, 20, 180, 180, 155);
+          grad.addColorStop(0, txState.red ? '#ff6b6b' : '#ffffff');
+          grad.addColorStop(0.55, txState.red ? '#dc2626' : '#f59e0b');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(180, 180, 155, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.strokeStyle = '#252e3f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(180, 180, 96, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = '#5c6673'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.fillText('SIGNAL // MORSE', 180, 336);
+      };
+      drawBeacon(false);
+      const videoStream = canvas.captureStream(30);
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const recCtx = new AC(), dest = recCtx.createMediaStreamDestination();
+      const osc = recCtx.createOscillator(), gain = recCtx.createGain();
+      osc.type = 'sine'; osc.frequency.value = txState.freq; gain.gain.value = 0.0001;
+      osc.connect(gain); gain.connect(dest); osc.start();
+      const combined = new MediaStream([...videoStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const mime = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+      lastVideoExt = mime.includes('mp4') ? 'mp4' : 'webm';
+      const chunks = [], rec = new MediaRecorder(combined, mime ? { mimeType: mime } : undefined);
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      const done = new Promise(r => { rec.onstop = r; });
+      rec.start();
+      for (const ev of [{ on: false, duration: 400 }, ...events, { on: false, duration: 600 }]) {
+        drawBeacon(ev.on);
+        gain.gain.setTargetAtTime(ev.on ? 0.38 : 0.0001, recCtx.currentTime, 0.004);
+        await sleep(ev.duration);
+      }
+      rec.stop(); await done; osc.stop(); recCtx.close();
+      lastVideoBlob = new Blob(chunks, { type: mime || 'video/webm' });
+      document.getElementById('videoPreviewPlayer').src = URL.createObjectURL(lastVideoBlob);
+      document.getElementById('videoPreviewMeta').textContent = `${(lastVideoBlob.size / 1024).toFixed(1)} KB • ${txState.wpm} WPM • ${txState.freq} Hz`;
+      document.getElementById('videoPreviewBox').classList.remove('hidden');
+      showToast('Video with CW audio ready!', 'ok');
+    } catch (e) { showToast('Video export failed: ' + e.message, 'err'); }
+    finally { btn.disabled = false; btn.innerHTML = orig; }
+  });
+  document.getElementById('videoSaveBtn').addEventListener('click', () => {
+    if (lastVideoBlob) { triggerDirectDownload(null, lastVideoBlob, `signal-morse.${lastVideoExt}`); showToast(`Saved signal-morse.${lastVideoExt}`, 'ok'); }
+  });
+  document.getElementById('videoShareBtn').addEventListener('click', async () => {
+    if (!lastVideoBlob) return;
+    const fn = `signal-morse.${lastVideoExt}`;
+    try {
+      const file = new File([lastVideoBlob], fn, { type: lastVideoBlob.type });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'SIGNAL // MORSE', text: 'Decode this flashing Morse video!' }); return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    triggerDirectDownload(null, lastVideoBlob, fn);
+  });
+
+  /* ==========================================================================
+     11. RECEIVE (CAM MORSE, POP CAMERA, MIC FFT, GIF DECODER, TAP, DECRYPT)
+     ========================================================================== */
+  const rxMorseOut = document.getElementById('rxMorseOut'), rxTextOut = document.getElementById('rxTextOut'), decAutoBadge = document.getElementById('decAutoBadge');
+  let rxMorseBuffer = '', rxTextBuffer = '', lastSealedPopPacked = null;
+
+  function updateRxDisplay() {
+    rxMorseOut.textContent = rxMorseBuffer; rxTextOut.textContent = rxTextBuffer;
+    if (lastSealedPopPacked) { decAutoBadge.textContent = 'POP AES-GCM SEALED'; decAutoBadge.classList.remove('hidden'); }
+    else if (CryptoEngine.looksLikeShortMorse(rxTextBuffer)) { decAutoBadge.textContent = 'SHORT-MORSE DETECTED'; decAutoBadge.classList.remove('hidden'); }
+    else decAutoBadge.classList.add('hidden');
+  }
+  document.getElementById('rxSaveBtn').addEventListener('click', () => SavedMessagesStore.add(rxTextBuffer));
+  document.getElementById('rxClearBtn').addEventListener('click', () => { rxMorseBuffer = ''; rxTextBuffer = ''; lastSealedPopPacked = null; updateRxDisplay(); });
+  document.getElementById('rxCopyBtn').addEventListener('click', () => copyToClipboard(rxTextBuffer));
+
+  document.querySelectorAll('[data-rx-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-rx-tab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.dataset.rxTab;
+      ['camera', 'pop', 'mic', 'gif', 'tap'].forEach(t => document.getElementById(`rx-panel-${t}`).classList.toggle('hidden', t !== target));
+    });
+  });
+
+  function testDecodeGeneratedGif(blob, filename) {
+    if (!blob) { showToast('Generate a .GIF first', 'warn'); return; }
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector('.nav-btn[data-tab="receive"]').classList.add('active');
+    document.getElementById('tab-receive').classList.add('active');
+    popTx.stop();
+    document.querySelectorAll('[data-rx-tab]').forEach(b => b.classList.remove('active'));
+    document.querySelector('[data-rx-tab="gif"]').classList.add('active');
+    ['camera', 'pop', 'mic', 'gif', 'tap'].forEach(t => document.getElementById(`rx-panel-${t}`).classList.toggle('hidden', t !== 'gif'));
+    handleGifFile(new File([blob], filename, { type: 'image/gif' }));
+  }
+
+  function createAdaptiveTiming(initialWpm = 15) {
+    let unitMs = 1200 / initialWpm; const pulses = [];
+    return {
+      reset(wpm = 15) { unitMs = 1200 / wpm; pulses.length = 0; },
+      recordPulse(durMs) {
+        if (durMs < 24 || durMs > 1200) return;
+        pulses.push(durMs); if (pulses.length > 24) pulses.shift();
+        if (pulses.length >= 4) {
+          const s = pulses.slice().sort((a, b) => a - b);
+          const minP = s[Math.floor(s.length * 0.15)], maxP = s[Math.floor(s.length * 0.85)];
+          const est = (maxP > minP * 2.1) ? minP : Math.min(minP, unitMs * 1.15);
+          unitMs = Math.max(35, Math.min(260, unitMs * 0.7 + est * 0.3));
+        }
+      },
+      get unitMs() { return unitMs; },
+      get wpm() { return Math.round(1200 / unitMs); }
+    };
+  }
+
+  // Camera Optical Morse
+  const rxVideo = document.getElementById('rxVideo'), rxReticle = document.getElementById('rxReticle'), rxScope = document.getElementById('rxScope');
+  const rxScopeCtx = rxScope.getContext('2d'), rxSampleCanvas = document.createElement('canvas');
+  rxSampleCanvas.width = 48; rxSampleCanvas.height = 48;
+  const rxSampleCtx = rxSampleCanvas.getContext('2d', { willReadFrequently: true });
+  const camAutoTiming = createAdaptiveTiming(15);
+  const camState = { running: false, stream: null, rafId: null, baseline: 80, sensitivity: 35, wpm: 15, autoWpm: true, isLit: false, lastEdgeTime: 0, currentChar: '', wordSpaceAdded: true, history: new Array(120).fill(0) };
+
+  document.getElementById('rxAutoWpmToggle').addEventListener('click', function() {
+    camState.autoWpm = !camState.autoWpm; this.classList.toggle('on', camState.autoWpm);
+    if (camState.autoWpm) camAutoTiming.reset(camState.wpm);
+  });
+  document.getElementById('rxSensitivity').addEventListener('input', e => { camState.sensitivity = +e.target.value; document.getElementById('rxSensVal').textContent = `+${camState.sensitivity}`; });
+  document.getElementById('rxWpm').addEventListener('input', e => {
+    camState.wpm = +e.target.value; camAutoTiming.reset(camState.wpm);
+    document.getElementById('rxWpmVal').textContent = `${camState.wpm} WPM`;
+    document.getElementById('rxDetectedWpm').textContent = `(${camState.wpm} WPM)`;
+  });
+  document.getElementById('rxCalibrateBtn').addEventListener('click', () => {
+    const avg = camState.history.slice(-15).reduce((a, b) => a + b, 0) / 15;
+    camState.baseline = avg; showToast(`Ambient calibrated (${Math.round(avg)})`, 'ok');
+  });
+
+  function camLoop() {
+    if (!camState.running) return;
+    const now = performance.now();
+    if (rxVideo.readyState >= 2) {
+      const vw = rxVideo.videoWidth, vh = rxVideo.videoHeight, box = Math.min(vw, vh) * 0.16;
+      rxSampleCtx.drawImage(rxVideo, (vw - box) / 2, (vh - box) / 2, box, box, 0, 0, 48, 48);
+      const data = rxSampleCtx.getImageData(0, 0, 48, 48).data;
+      let sum = 0; for (let i = 0; i < data.length; i += 4) sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      const lum = sum / (48 * 48);
+      if (!camState.isLit) camState.baseline = camState.baseline * 0.985 + lum * 0.015;
+      const threshold = camState.baseline + camState.sensitivity, litNow = lum > threshold;
+      const unitMs = camState.autoWpm ? camAutoTiming.unitMs : (1200 / camState.wpm);
+
+      document.getElementById('rxLumReadout').textContent = `LUM: ${Math.round(lum)} / THR: ${Math.round(threshold)}`;
+      document.getElementById('rxStateReadout').textContent = litNow ? 'SIGNAL ON' : 'DARK';
+      rxReticle.classList.toggle('detected', litNow);
+
+      if (litNow !== camState.isLit) {
+        const dur = now - camState.lastEdgeTime;
+        if (camState.lastEdgeTime > 0 && dur > unitMs * 0.35 && camState.isLit) {
+          if (camState.autoWpm) { camAutoTiming.recordPulse(dur); document.getElementById('rxDetectedWpm').textContent = `(${camAutoTiming.wpm} WPM)`; }
+          const eff = camState.autoWpm ? camAutoTiming.unitMs : unitMs;
+          const sym = dur >= eff * 2.0 ? '-' : '.';
+          camState.currentChar += sym; rxMorseBuffer += sym; updateRxDisplay();
+        }
+        camState.isLit = litNow; camState.lastEdgeTime = now;
+      } else if (!litNow && camState.lastEdgeTime > 0) {
+        const dark = now - camState.lastEdgeTime;
+        if (camState.currentChar && dark >= unitMs * 2.4) {
+          rxTextBuffer += REVERSE_MORSE[camState.currentChar] || '?'; rxMorseBuffer += ' ';
+          camState.currentChar = ''; camState.wordSpaceAdded = false; updateRxDisplay();
+        } else if (!camState.currentChar && !camState.wordSpaceAdded && dark >= unitMs * 6.0) {
+          rxTextBuffer += ' '; rxMorseBuffer += '/ '; camState.wordSpaceAdded = true; updateRxDisplay();
+        }
+      }
+
+      camState.history.push(lum); if (camState.history.length > 120) camState.history.shift();
+      const sw = rxScope.width = rxScope.clientWidth || 300, sh = rxScope.height = rxScope.clientHeight || 76;
+      rxScopeCtx.fillStyle = '#0e1118'; rxScopeCtx.fillRect(0, 0, sw, sh);
+      const thrY = sh - (Math.min(255, threshold) / 255) * sh;
+      rxScopeCtx.strokeStyle = 'rgba(245, 158, 11, 0.6)'; rxScopeCtx.setLineDash([4, 4]);
+      rxScopeCtx.beginPath(); rxScopeCtx.moveTo(0, thrY); rxScopeCtx.lineTo(sw, thrY); rxScopeCtx.stroke(); rxScopeCtx.setLineDash([]);
+      rxScopeCtx.strokeStyle = '#10b981'; rxScopeCtx.lineWidth = 2; rxScopeCtx.beginPath();
+      for (let i = 0; i < camState.history.length; i++) {
+        const x = (i / (camState.history.length - 1)) * sw, y = sh - (Math.min(255, camState.history[i]) / 255) * sh;
+        if (i === 0) rxScopeCtx.moveTo(x, y); else rxScopeCtx.lineTo(x, y);
+      }
+      rxScopeCtx.stroke();
+    }
+    camState.rafId = requestAnimationFrame(camLoop);
+  }
+
+  async function toggleCamera() {
+    const btn = document.getElementById('rxCamToggleBtn');
+    if (camState.running) {
+      camState.running = false; cancelAnimationFrame(camState.rafId);
+      if (camState.stream) camState.stream.getTracks().forEach(t => t.stop());
+      rxVideo.srcObject = null; btn.textContent = 'START CAMERA'; btn.classList.remove('btn-danger'); btn.classList.add('btn-primary');
+      WakeLockMgr.release(); if (rxTextBuffer.trim()) HistoryStore.add('RX [CAM]', rxTextBuffer);
+      return;
+    }
+    try {
+      TorchController.release(); if (popCamState.running) await togglePopCamera();
+      camState.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      rxVideo.srcObject = camState.stream; camState.running = true; camState.lastEdgeTime = 0; camState.isLit = false;
+      camAutoTiming.reset(camState.wpm); btn.textContent = 'STOP CAMERA'; btn.classList.remove('btn-primary'); btn.classList.add('btn-danger');
+      WakeLockMgr.acquire(); camLoop();
+    } catch { showToast('Camera blocked in preview — tap SAVE & host over HTTPS.', 'warn'); }
+  }
+  document.getElementById('rxCamToggleBtn').addEventListener('click', toggleCamera);
+
+  // POP 5x5 Camera Decoder (reads live canvas card via getUserMedia, crops 62% square, samples 5x5 with matching 11% padding)
+  const rxPopVideo = document.getElementById('rxPopVideo'), rxPopReticle = document.getElementById('rxPopReticle');
+  const popSampleCanvas = document.createElement('canvas'); popSampleCanvas.width = 90; popSampleCanvas.height = 90;
+  const popSampleCtx = popSampleCanvas.getContext('2d', { willReadFrequently: true });
+  const popEye = PopCodec.createReader();
+  const popCamState = { running: false, stream: null, rafId: null, lastSig: '' };
+
+  async function handleDecodedPopPacket(packed, sourceLabel) {
+    const sig = `${packed.flags}:${Array.from(packed.payload.slice(0, 8)).join(',')}`;
+    if (sig === popCamState.lastSig && sourceLabel === 'RX [POP]') return;
+    popCamState.lastSig = sig;
+    if (packed.flags & 1) {
+      lastSealedPopPacked = packed;
+      const pass = document.getElementById('decPassphrase').value;
+      rxMorseBuffer = `[POP 5×5 • CRC-16 OK • AES-256-GCM • ${packed.payload.length}B]`;
+      if (pass) {
+        try {
+          const plain = await PopCodec.openSeal(packed, pass);
+          rxTextBuffer = plain;
+          const box = document.getElementById('decResultBox'); box.textContent = plain; box.className = 'morse-readout emerald';
+          HistoryStore.add(`${sourceLabel} [ENC]`, plain); showToast('Sealed POP card decrypted!', 'ok');
+        } catch { rxTextBuffer = '[SEALED POP CARD — ENTER PASSPHRASE BELOW]'; showToast('Sealed POP card captured! Enter passphrase.', 'warn'); }
+      } else { rxTextBuffer = '[SEALED POP CARD — ENTER PASSPHRASE BELOW]'; showToast('Sealed POP card captured! Enter passphrase below.', 'warn'); }
+      updateRxDisplay();
+    } else {
+      lastSealedPopPacked = null;
+      const plain = await PopCodec.openSeal(packed, '');
+      rxMorseBuffer = `[POP 5×5 • CRC-16 OK • OPEN • ${packed.payload.length}B]`;
+      rxTextBuffer = plain; updateRxDisplay(); HistoryStore.add(sourceLabel, plain);
+      showToast('POP card decoded & CRC-16 verified!', 'ok');
+    }
+  }
+
+  function popCamLoop() {
+    if (!popCamState.running) return;
+    if (rxPopVideo.readyState >= 2) {
+      const vw = rxPopVideo.videoWidth, vh = rxPopVideo.videoHeight, box = Math.min(vw, vh) * 0.62;
+      popSampleCtx.drawImage(rxPopVideo, (vw - box) / 2, (vh - box) / 2, box, box, 0, 0, 90, 90);
+      const img = popSampleCtx.getImageData(0, 0, 90, 90), { pad, gap, cell } = PopCodec.layoutOf(90), lumas = [];
+      for (let i = 0; i < 25; i++) {
+        const r = Math.floor(i / 5), c = i % 5;
+        const x0 = Math.max(0, Math.floor(pad + c * (cell + gap) + cell * 0.28)), y0 = Math.max(0, Math.floor(pad + r * (cell + gap) + cell * 0.28));
+        const x1 = Math.min(90, Math.ceil(x0 + cell * 0.44)), y1 = Math.min(90, Math.ceil(y0 + cell * 0.44));
+        let sum = 0, n = 0;
+        for (let py = y0; py < y1; py++) for (let px = x0; px < x1; px++) {
+          const o = (py * 90 + px) * 4; sum += 0.299 * img.data[o] + 0.587 * img.data[o + 1] + 0.114 * img.data[o + 2]; n++;
+        }
+        lumas.push(n ? sum / n : 0);
+      }
+      const hi = Math.max(...lumas), lo = Math.min(...lumas), cells = PopCodec.luminancesToCells(lumas);
+      document.getElementById('rxPopContrast').textContent = `CONTRAST: ${Math.round(hi - lo)}`;
+      document.getElementById('rxPopState').textContent = cells ? 'CARD LOCKED' : 'SEARCHING';
+      rxPopReticle.classList.toggle('locked', !!cells);
+      if (cells) { const packed = popEye.noisy(cells, performance.now()); if (packed) handleDecodedPopPacket(packed, 'RX [POP]'); }
+    }
+    popCamState.rafId = requestAnimationFrame(popCamLoop);
+  }
+
+  async function togglePopCamera() {
+    const btn = document.getElementById('rxPopCamToggleBtn');
+    if (popCamState.running) {
+      popCamState.running = false; cancelAnimationFrame(popCamState.rafId);
+      if (popCamState.stream) popCamState.stream.getTracks().forEach(t => t.stop());
+      rxPopVideo.srcObject = null; rxPopReticle.classList.remove('locked');
+      btn.textContent = 'START POP CAMERA'; btn.classList.remove('btn-danger'); btn.classList.add('btn-primary');
+      WakeLockMgr.release(); return;
+    }
+    try {
+      TorchController.release(); if (camState.running) await toggleCamera();
+      popCamState.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      rxPopVideo.srcObject = popCamState.stream; popCamState.running = true; popCamState.lastSig = ''; popEye.reset();
+      btn.textContent = 'STOP POP CAMERA'; btn.classList.remove('btn-primary'); btn.classList.add('btn-danger');
+      WakeLockMgr.acquire(); popCamLoop();
+    } catch { showToast('Camera blocked in preview — tap SAVE & host over HTTPS.', 'warn'); }
+  }
+  document.getElementById('rxPopCamToggleBtn').addEventListener('click', togglePopCamera);
+
+  // Mic Audio Decoder
+  const micState = { running: false, stream: null, ctx: null, analyser: null, rafId: null, thresh: 125, isTone: false, lastEdge: 0, charBuf: '', wordSpaceAdded: true, timing: createAdaptiveTiming(15) };
+  document.getElementById('rxMicThresh').addEventListener('input', e => { micState.thresh = +e.target.value; document.getElementById('rxMicThreshVal').textContent = micState.thresh; });
+
+  function micLoop() {
+    if (!micState.running || !micState.analyser) return;
+    const now = performance.now(), bins = new Uint8Array(micState.analyser.frequencyBinCount);
+    micState.analyser.getByteFrequencyData(bins);
+    const hzPerBin = micState.ctx.sampleRate / micState.analyser.fftSize;
+    const minBin = Math.max(1, Math.floor(350 / hzPerBin)), maxBin = Math.min(bins.length - 1, Math.ceil(1200 / hzPerBin));
+    let peakVal = 0, peakBin = minBin;
+    for (let i = minBin; i <= maxBin; i++) if (bins[i] > peakVal) { peakVal = bins[i]; peakBin = i; }
+    const toneNow = peakVal >= micState.thresh, unitMs = micState.timing.unitMs;
+    const hud = document.getElementById('rxMicHud');
+    hud.textContent = toneNow ? `TONE ${Math.round(peakBin * hzPerBin)}Hz (${micState.timing.wpm}WPM)` : `LISTENING (${peakVal})`;
+    hud.className = toneNow ? 'badge ok' : 'badge';
+
+    if (toneNow !== micState.isTone) {
+      const dur = now - micState.lastEdge;
+      if (micState.lastEdge > 0 && dur > unitMs * 0.35 && micState.isTone) {
+        micState.timing.recordPulse(dur);
+        const sym = dur >= micState.timing.unitMs * 2.0 ? '-' : '.';
+        micState.charBuf += sym; rxMorseBuffer += sym; updateRxDisplay();
+      }
+      micState.isTone = toneNow; micState.lastEdge = now;
+    } else if (!toneNow && micState.lastEdge > 0) {
+      const silence = now - micState.lastEdge;
+      if (micState.charBuf && silence >= unitMs * 2.4) {
+        rxTextBuffer += REVERSE_MORSE[micState.charBuf] || '?'; rxMorseBuffer += ' ';
+        micState.charBuf = ''; micState.wordSpaceAdded = false; updateRxDisplay();
+      } else if (!micState.charBuf && !micState.wordSpaceAdded && silence >= unitMs * 6.0) {
+        rxTextBuffer += ' '; rxMorseBuffer += '/ '; micState.wordSpaceAdded = true; updateRxDisplay();
+      }
+    }
+
+    const c = document.getElementById('rxMicScope'), sw = c.width = c.clientWidth || 300, sh = c.height = c.clientHeight || 96, g = c.getContext('2d');
+    g.fillStyle = '#0e1118'; g.fillRect(0, 0, sw, sh);
+    const thrY = sh - (micState.thresh / 255) * sh;
+    g.strokeStyle = 'rgba(245, 158, 11, 0.65)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, thrY); g.lineTo(sw, thrY); g.stroke(); g.setLineDash([]);
+    const barW = Math.max(2, sw / (maxBin - minBin + 1));
+    for (let i = minBin; i <= maxBin; i++) {
+      const h = (bins[i] / 255) * sh;
+      g.fillStyle = bins[i] >= micState.thresh ? '#10b981' : '#36435a';
+      g.fillRect((i - minBin) * barW, sh - h, barW - 1, h);
+    }
+    micState.rafId = requestAnimationFrame(micLoop);
+  }
+
+  document.getElementById('rxMicToggleBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('rxMicToggleBtn');
+    if (micState.running) {
+      micState.running = false; cancelAnimationFrame(micState.rafId);
+      if (micState.stream) micState.stream.getTracks().forEach(t => t.stop());
+      if (micState.ctx) try { micState.ctx.close(); } catch {}
+      micState.ctx = micState.analyser = null;
+      btn.textContent = 'START MIC LISTENER'; btn.classList.remove('btn-danger'); btn.classList.add('btn-primary');
+      document.getElementById('rxMicHud').textContent = 'IDLE'; document.getElementById('rxMicHud').className = 'badge';
+      if (rxTextBuffer.trim()) HistoryStore.add('RX [MIC]', rxTextBuffer);
+      return;
+    }
+    try {
+      micState.stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      micState.ctx = new AC();
+      const src = micState.ctx.createMediaStreamSource(micState.stream);
+      micState.analyser = micState.ctx.createAnalyser(); micState.analyser.fftSize = 2048; micState.analyser.smoothingTimeConstant = 0.2;
+      src.connect(micState.analyser);
+      micState.running = true; micState.isTone = false; micState.lastEdge = 0; micState.charBuf = ''; micState.timing.reset(15);
+      btn.textContent = 'STOP MIC LISTENER'; btn.classList.remove('btn-primary'); btn.classList.add('btn-danger');
+      micLoop();
+    } catch { showToast('Microphone blocked in preview — tap SAVE & host over HTTPS.', 'warn'); }
+  });
+
+  // GIF File Decoder
+  const gifDropzone = document.getElementById('gifDropzone'), gifFileInput = document.getElementById('gifFileInput');
+  function handleGifFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = GifEngine.decodeGif(reader.result);
+        document.getElementById('gifDecodeImg').src = URL.createObjectURL(file);
+        document.getElementById('gifDecodePreview').classList.remove('hidden');
+        if (res.type === 'pop') {
+          document.getElementById('gifDecodeMeta').textContent = `POP 5×5 GRID • ${res.frameCount} frames • ${res.packed.flags ? 'AES-256-GCM' : 'OPEN'} • CRC-16 OK`;
+          await handleDecodedPopPacket(res.packed, 'RX [POP GIF]');
+        } else {
+          lastSealedPopPacked = null; rxMorseBuffer = res.morse; rxTextBuffer = res.text; updateRxDisplay();
+          document.getElementById('gifDecodeMeta').textContent = `MORSE BEACON • ${res.frameCount} frames • ${Math.round(res.unitMs)}ms dot (~${Math.round(1200 / res.unitMs)} WPM)`;
+          HistoryStore.add('RX [GIF]', res.text); showToast('Morse GIF decoded!', 'ok');
+        }
+      } catch (e) { showToast('GIF Decode Error: ' + e.message, 'err'); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  gifDropzone.addEventListener('click', () => gifFileInput.click());
+  gifFileInput.addEventListener('change', e => handleGifFile(e.target.files[0]));
+  gifDropzone.addEventListener('dragover', e => { e.preventDefault(); gifDropzone.classList.add('dragover'); });
+  gifDropzone.addEventListener('dragleave', () => gifDropzone.classList.remove('dragover'));
+  gifDropzone.addEventListener('drop', e => { e.preventDefault(); gifDropzone.classList.remove('dragover'); handleGifFile(e.dataTransfer.files[0]); });
+
+  // Tap Decode
+  const rxTapPad = document.getElementById('rxTapPad');
+  let tapDownTime = 0, tapCharBuf = '', tapCharTimer = null, tapWordTimer = null;
+  function tapStart(e) {
+    if (e) e.preventDefault();
+    if (tapDownTime) return;
+    clearTimeout(tapCharTimer); clearTimeout(tapWordTimer);
+    tapDownTime = performance.now(); rxTapPad.classList.add('pressed'); AudioEngine.on(txState.freq);
+  }
+  function tapEnd(e) {
+    if (e) e.preventDefault();
+    if (!tapDownTime) return;
+    const dur = performance.now() - tapDownTime; tapDownTime = 0; rxTapPad.classList.remove('pressed'); AudioEngine.off();
+    const sym = dur >= 210 ? '-' : '.';
+    tapCharBuf += sym; rxMorseBuffer += sym; updateRxDisplay();
+    tapCharTimer = setTimeout(() => { if (tapCharBuf) { rxTextBuffer += REVERSE_MORSE[tapCharBuf] || '?'; rxMorseBuffer += ' '; tapCharBuf = ''; updateRxDisplay(); } }, 360);
+    tapWordTimer = setTimeout(() => { if (rxTextBuffer && !rxTextBuffer.endsWith(' ')) { rxTextBuffer += ' '; rxMorseBuffer += '/ '; updateRxDisplay(); } }, 950);
+  }
+  rxTapPad.addEventListener('pointerdown', tapStart);
+  window.addEventListener('pointerup', tapEnd);
+
+  // Decrypt Box
+  let decMode = 'fast';
+  document.querySelectorAll('[data-dec-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-dec-mode]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); decMode = btn.dataset.decMode;
+    });
+  });
+  document.getElementById('decRunBtn').addEventListener('click', async () => {
+    const pass = document.getElementById('decPassphrase').value, box = document.getElementById('decResultBox');
+    if (lastSealedPopPacked) {
+      try {
+        const plain = await PopCodec.openSeal(lastSealedPopPacked, pass);
+        box.textContent = plain; box.className = 'morse-readout emerald';
+        rxTextBuffer = plain; updateRxDisplay(); HistoryStore.add('DECRYPTED [POP]', plain); showToast('POP AES-256-GCM decrypted!', 'ok');
+      } catch { box.textContent = 'POP decryption failed: wrong passphrase.'; box.className = 'morse-readout muted'; showToast('Wrong POP passphrase', 'err'); }
+      return;
+    }
+    if (!rxTextBuffer.trim()) { showToast('No received text to decrypt', 'warn'); return; }
+    try {
+      const plain = await CryptoEngine.decrypt(rxTextBuffer.trim(), pass, decMode);
+      box.textContent = plain; box.className = 'morse-readout emerald'; HistoryStore.add('DECRYPTED', plain); showToast('Message decrypted!', 'ok');
+    } catch { box.textContent = 'Decryption failed: wrong passphrase, mode, or corrupted signal.'; box.className = 'morse-readout muted'; showToast('Decryption failed', 'err'); }
+  });
+  document.getElementById('histClearBtn').addEventListener('click', HistoryStore.clear);
+
+  /* ==========================================================================
+     12. TAB 2: REAL-TIME LIGHT CHAT
+     ========================================================================== */
+  (() => {
+    const CHAT_KEY = 'signal_morse_chat_v1';
+    const feedEl = document.getElementById('chatFeed'), inputEl = document.getElementById('chatInput'), passEl = document.getElementById('chatPassphrase');
+    const beaconEl = document.getElementById('chatLiveBeacon'), beaconLbl = document.getElementById('chatBeaconLabel'), queueLbl = document.getElementById('chatQueueLabel');
+    const micBtn = document.getElementById('chatMicBtn'), vidEl = document.getElementById('chatVideo');
+    const popInline = document.getElementById('chatPopInline'), popCanvas = document.getElementById('chatPopCanvas');
+
+    const state = {
+      proto: 'morse', liveType: true, audio: true, torch: false, facing: 'environment', camOn: false,
+      stream: null, rafId: null, baseline: 80, isLit: false, lastEdge: 0, rxCharBuf: '', rxMsgBuf: '', rxCommitTimer: null,
+      timing: createAdaptiveTiming(15), popEye: PopCodec.createReader(), lastPopSig: '',
+      popTxTimer: 0, popTxWords: [], popTxIdx: 0, popTxClock: false, liveQueue: [], liveBusy: false, lastInputVal: '',
+      messages: (() => { try { return JSON.parse(localStorage.getItem(CHAT_KEY) || '[]'); } catch { return []; } })()
+    };
+    const sampleC = document.createElement('canvas'); sampleC.width = 90; sampleC.height = 90;
+    const sampleCtx = sampleC.getContext('2d', { willReadFrequently: true });
+
+    const saveMsgs = () => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(state.messages.slice(-40))); } catch {} };
+    function renderFeed() {
+      if (!state.messages.length) {
+        feedEl.innerHTML = `<div style="font-family:var(--mono); font-size:11px; color:var(--text-dim); text-align:center; margin:auto;">Type below (or tap MIC to speak). With <strong>Live Type</strong> ON, every letter flashes immediately in Morse!</div>`;
+        return;
+      }
+      feedEl.innerHTML = state.messages.map(m => `<div class="chat-bubble ${m.side}"><div class="chat-bubble-meta">${m.tag} &bull; ${m.ts}</div><div>${m.text.replace(/</g, '&lt;')}</div></div>`).join('');
+      feedEl.scrollTop = feedEl.scrollHeight;
+    }
+    function addBubble(side, tag, text) {
+      if (!text || !text.trim()) return;
+      state.messages.push({ side, tag, text: text.trim(), ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+      saveMsgs(); renderFeed();
+    }
+
+    async function drainLiveQueue() {
+      if (state.liveBusy) return;
+      state.liveBusy = true; AudioEngine.ensureCtx();
+      if (state.torch) await TorchController.init();
+      while (state.liveQueue.length) {
+        const ch = state.liveQueue.shift();
+        queueLbl.textContent = `QUEUE: ${state.liveQueue.length}`;
+        if (ch === ' ') { beaconLbl.textContent = 'LIVE BEACON: [SPACE]'; await sleep((1200 / txState.wpm) * 4); continue; }
+        const code = MORSE_MAP[ch]; if (!code) continue;
+        beaconLbl.textContent = `FLASHING: ${ch} (${code})`;
+        for (const ev of buildPulseTimeline(ch, txState.wpm, txState.wpm)) {
+          if (ev.on) {
+            beaconEl.classList.add('lit'); beaconEl.classList.toggle('red', txState.red);
+            if (state.torch) TorchController.set(true);
+            if (state.audio) AudioEngine.on(txState.freq);
+          } else {
+            beaconEl.classList.remove('lit'); if (state.torch) TorchController.set(false); AudioEngine.off();
+          }
+          await sleep(ev.duration);
+        }
+        beaconEl.classList.remove('lit'); if (state.torch) TorchController.set(false); AudioEngine.off();
+        await sleep((1200 / txState.wpm) * 3);
+      }
+      beaconLbl.textContent = 'LIVE BEACON: IDLE'; queueLbl.textContent = 'QUEUE: 0'; state.liveBusy = false;
+    }
+    function enqueueLiveText(str) {
+      const chars = Array.from(str.toUpperCase()).filter(c => c === ' ' || MORSE_MAP[c]);
+      if (!chars.length) return;
+      state.liveQueue.push(...chars); queueLbl.textContent = `QUEUE: ${state.liveQueue.length}`; drainLiveQueue();
+    }
+
+    inputEl.addEventListener('input', () => {
+      const val = inputEl.value;
+      if (state.proto === 'morse' && state.liveType && val.length > state.lastInputVal.length && val.startsWith(state.lastInputVal)) {
+        enqueueLiveText(val.slice(state.lastInputVal.length));
+      }
+      state.lastInputVal = val;
+    });
+
+    function stopChatPopCard() { clearTimeout(state.popTxTimer); state.popTxTimer = 0; popInline.classList.add('hidden'); }
+    function drawMiniPop(cells) {
+      const ctx = popCanvas.getContext('2d'), sz = 380;
+      ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, sz, sz);
+      const { pad, gap, cell } = PopCodec.layoutOf(sz);
+      for (let i = 0; i < 25; i++) {
+        const r = Math.floor(i / 5), c = i % 5;
+        ctx.fillStyle = cells[i] ? (txState.red ? '#ff4d3a' : '#f59e0b') : '#1a2230';
+        ctx.fillRect(pad + c * (cell + gap), pad + r * (cell + gap), cell, cell);
+      }
+    }
+
+    async function sendChatMessage() {
+      const text = inputEl.value.trim(); if (!text) return;
+      inputEl.value = ''; state.lastInputVal = '';
+      if (state.proto === 'morse') {
+        addBubble('me', state.liveType ? 'YOU • LIVE MORSE' : 'YOU • MORSE', text);
+        if (!state.liveType) enqueueLiveText(text);
+      } else {
+        try {
+          const sealed = await PopCodec.seal(text, passEl.value);
+          state.popTxWords = PopCodec.encodeBytes(sealed.payload, sealed.flags);
+          state.popTxIdx = 0; state.popTxClock = false;
+          popInline.classList.remove('hidden');
+          document.getElementById('chatPopStatus').textContent = `POP CARD • ${state.popTxWords.length} FRAMES • ${sealed.flags ? 'AES-256-GCM' : 'OPEN'}`;
+          addBubble('me', sealed.flags ? 'YOU • POP [AES]' : 'YOU • POP 5×5', text);
+          const loopPop = () => {
+            if (!state.popTxWords.length) return;
+            state.popTxClock = !state.popTxClock;
+            drawMiniPop(PopCodec.frameToCells(state.popTxWords[state.popTxIdx], state.popTxClock));
+            state.popTxIdx = (state.popTxIdx + 1) % state.popTxWords.length;
+            state.popTxTimer = setTimeout(loopPop, 180);
+          };
+          clearTimeout(state.popTxTimer); loopPop();
+        } catch (e) { showToast(e.message || 'POP message too long', 'err'); }
+      }
+    }
+    document.getElementById('chatSendBtn').addEventListener('click', sendChatMessage);
+    inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') sendChatMessage(); });
+    document.getElementById('chatPopStopBtn').addEventListener('click', stopChatPopCard);
+    document.getElementById('chatClearBtn').addEventListener('click', () => { state.messages = []; saveMsgs(); renderFeed(); });
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognizer = null, isListening = false;
+    micBtn.addEventListener('click', () => {
+      if (!SpeechRec) { showToast('Speech-to-Text unsupported in this browser', 'warn'); return; }
+      if (isListening && recognizer) { recognizer.stop(); return; }
+      try {
+        recognizer = new SpeechRec(); recognizer.lang = 'en-US'; recognizer.interimResults = false; recognizer.continuous = false;
+        recognizer.onstart = () => { isListening = true; micBtn.classList.add('listening'); showToast('Listening... speak now', 'ok'); };
+        recognizer.onresult = e => {
+          const transcript = Array.from(e.results).map(r => r[0].transcript).join(' ').trim();
+          if (!transcript) return;
+          if (state.proto === 'morse' && state.liveType) {
+            enqueueLiveText(transcript + ' '); addBubble('me', 'YOU • VOICE->MORSE', transcript);
+          } else { inputEl.value = (inputEl.value ? inputEl.value + ' ' : '') + transcript; state.lastInputVal = inputEl.value; }
+        };
+        recognizer.onerror = e => showToast(`Speech error: ${e.error}`, 'warn');
+        recognizer.onend = () => { isListening = false; micBtn.classList.remove('listening'); };
+        recognizer.start();
+      } catch { showToast('Could not start Speech-to-Text', 'err'); }
+    });
+
+    function commitChatRxBubble() {
+      if (!state.rxMsgBuf.trim()) return;
+      addBubble('them', `INCOMING • MORSE (${state.timing.wpm} WPM)`, state.rxMsgBuf.trim());
+      state.rxMsgBuf = '';
+    }
+    function chatCamLoop() {
+      if (!state.camOn) return;
+      const now = performance.now();
+      if (vidEl.readyState >= 2) {
+        const vw = vidEl.videoWidth, vh = vidEl.videoHeight;
+        if (state.proto === 'morse') {
+          const box = Math.min(vw, vh) * 0.16;
+          sampleCtx.drawImage(vidEl, (vw - box) / 2, (vh - box) / 2, box, box, 0, 0, 48, 48);
+          const d = sampleCtx.getImageData(0, 0, 48, 48).data;
+          let sum = 0; for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const lum = sum / (48 * 48);
+          if (!state.isLit) state.baseline = state.baseline * 0.985 + lum * 0.015;
+          const litNow = lum > state.baseline + 35, unitMs = state.timing.unitMs;
+          document.getElementById('chatMorseReticle').classList.toggle('detected', litNow);
+          document.getElementById('chatCamHud').textContent = litNow ? 'RX: SIGNAL ON' : `RX: LUM ${Math.round(lum)}`;
+          document.getElementById('chatWpmHud').textContent = `${state.timing.wpm} WPM`;
+          if (litNow !== state.isLit) {
+            const dur = now - state.lastEdge;
+            if (state.lastEdge > 0 && dur > unitMs * 0.35 && state.isLit) {
+              state.timing.recordPulse(dur);
+              state.rxCharBuf += (dur >= state.timing.unitMs * 2.0) ? '-' : '.';
+              clearTimeout(state.rxCommitTimer); state.rxCommitTimer = setTimeout(commitChatRxBubble, 2600);
+            }
+            state.isLit = litNow; state.lastEdge = now;
+          } else if (!litNow && state.lastEdge > 0) {
+            const dark = now - state.lastEdge;
+            if (state.rxCharBuf && dark >= unitMs * 2.4) { state.rxMsgBuf += REVERSE_MORSE[state.rxCharBuf] || '?'; state.rxCharBuf = ''; }
+            else if (!state.rxCharBuf && state.rxMsgBuf && !state.rxMsgBuf.endsWith(' ') && dark >= unitMs * 6.0) state.rxMsgBuf += ' ';
+          }
+        } else {
+          const box = Math.min(vw, vh) * 0.46;
+          sampleCtx.drawImage(vidEl, (vw - box) / 2, (vh - box) / 2, box, box, 0, 0, 90, 90);
+          const img = sampleCtx.getImageData(0, 0, 90, 90), { pad, gap, cell } = PopCodec.layoutOf(90), lumas = [];
+          for (let i = 0; i < 25; i++) {
+            const r = Math.floor(i / 5), c = i % 5;
+            const x0 = Math.max(0, Math.floor(pad + c * (cell + gap) + cell * 0.28)), y0 = Math.max(0, Math.floor(pad + r * (cell + gap) + cell * 0.28));
+            const x1 = Math.min(90, Math.ceil(x0 + cell * 0.44)), y1 = Math.min(90, Math.ceil(y0 + cell * 0.44));
+            let s = 0, n = 0;
+            for (let py = y0; py < y1; py++) for (let px = x0; px < x1; px++) { const o = (py * 90 + px) * 4; s += 0.299 * img.data[o] + 0.587 * img.data[o + 1] + 0.114 * img.data[o + 2]; n++; }
+            lumas.push(n ? s / n : 0);
+          }
+          const cells = PopCodec.luminancesToCells(lumas);
+          document.getElementById('chatPopReticle').classList.toggle('locked', !!cells);
+          document.getElementById('chatCamHud').textContent = cells ? 'POP: LOCKED' : 'POP: SEARCHING';
+          if (cells) {
+            const packed = state.popEye.noisy(cells, now);
+            if (packed) {
+              const sig = `${packed.flags}:${Array.from(packed.payload.slice(0, 8)).join(',')}`;
+              if (sig !== state.lastPopSig) {
+                state.lastPopSig = sig;
+                PopCodec.openSeal(packed, passEl.value)
+                  .then(txt => { addBubble('them', packed.flags ? 'INCOMING • POP [AES]' : 'INCOMING • POP 5×5', txt); showToast('Chat message received!', 'ok'); })
+                  .catch(() => addBubble('them', 'INCOMING • SEALED POP', '[Sealed — enter shared passphrase]'));
+              }
+            }
+          }
+        }
+      }
+      state.rafId = requestAnimationFrame(chatCamLoop);
+    }
+
+    async function toggleChatCam() {
+      const btn = document.getElementById('chatCamToggleBtn');
+      if (state.camOn) {
+        state.camOn = false; cancelAnimationFrame(state.rafId);
+        if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+        vidEl.srcObject = null; btn.textContent = 'START RX'; btn.classList.remove('btn-danger'); btn.classList.add('btn-primary');
+        document.getElementById('chatCamHud').textContent = 'RX: STANDBY'; WakeLockMgr.release(); return;
+      }
+      try {
+        if (camState.running) await toggleCamera();
+        if (popCamState.running) await togglePopCamera();
+        state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: state.facing } }, audio: false });
+        vidEl.srcObject = state.stream; state.camOn = true; state.lastEdge = 0; state.isLit = false;
+        state.timing.reset(txState.wpm); state.popEye.reset(); state.lastPopSig = '';
+        btn.textContent = 'STOP RX'; btn.classList.remove('btn-primary'); btn.classList.add('btn-danger');
+        WakeLockMgr.acquire(); chatCamLoop();
+      } catch { showToast('Camera blocked in preview — tap SAVE & host over HTTPS.', 'warn'); }
+    }
+    document.getElementById('chatCamToggleBtn').addEventListener('click', toggleChatCam);
+    document.getElementById('chatFlipCamBtn').addEventListener('click', async () => {
+      state.facing = state.facing === 'environment' ? 'user' : 'environment';
+      document.getElementById('chatFlipCamBtn').textContent = state.facing === 'environment' ? 'REAR CAM' : 'FRONT CAM';
+      if (state.camOn) { await toggleChatCam(); await toggleChatCam(); }
+    });
+    document.querySelectorAll('[data-chat-proto]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-chat-proto]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active'); state.proto = btn.dataset.chatProto;
+        const isPop = state.proto === 'pop';
+        document.getElementById('chatMorseReticle').classList.toggle('hidden', isPop);
+        document.getElementById('chatPopReticle').classList.toggle('hidden', !isPop);
+        beaconEl.classList.toggle('hidden', isPop);
+        if (!isPop) stopChatPopCard();
+      });
+    });
+    document.querySelectorAll('[data-chat-opt]').forEach(el => {
+      el.addEventListener('click', async () => {
+        const k = el.dataset.chatOpt; state[k] = !state[k]; el.classList.toggle('on', state[k]);
+        if (k === 'torch' && state.torch) {
+          const ok = await TorchController.init();
+          if (!ok) { state.torch = false; el.classList.remove('on'); showToast(TorchController.getLastReason() || 'LED unavailable', 'warn'); }
+        }
+      });
+    });
+    renderFeed();
+  })();
+
+  /* ==========================================================================
+     13. TAB 4: KOCH METHOD TRAINER
+     ========================================================================== */
+  const TR_KEY = 'signal_morse_trainer_v1';
+  let trStore = (() => { try { return JSON.parse(localStorage.getItem(TR_KEY)) || { level: 1, stats: {} }; } catch { return { level: 1, stats: {} }; } })();
+  const trState = { mode: 'receive', source: 'koch', audio: true, light: true, weak: false, group3: false, charWpm: 18, effWpm: 10, currentTarget: '', streak: 0, correct: 0, trials: 0, sendTarget: 'K', sendBuf: '', sendTimer: null, keyDownAt: 0 };
+  const QCODE_WORDS = ['SOS', 'HELP', 'QTH', 'QSL', 'QRZ', '73', 'OK', 'ROGER', 'OVER', 'MAYDAY', 'CQ', 'DE'];
+
+  function saveTrStore() { try { localStorage.setItem(TR_KEY, JSON.stringify(trStore)); } catch {} }
+  const getUnlockedChars = () => KOCH_ORDER.slice(0, trStore.level + 1);
+
+  function renderKochUI() {
+    const unlocked = getUnlockedChars();
+    document.getElementById('kochLevelLabel').textContent = `LVL ${trStore.level} (${unlocked.length} CHARS)`;
+    document.getElementById('kochChips').innerHTML = KOCH_ORDER.map((ch, idx) => `<div class="koch-chip ${idx < unlocked.length ? 'unlocked' : ''}">${ch}</div>`).join('');
+    const quickEl = document.getElementById('trQuickKeys');
+    quickEl.innerHTML = unlocked.map(ch => `<button class="koch-chip unlocked" data-quick-ans="${ch}">${ch}</button>`).join('');
+    quickEl.querySelectorAll('[data-quick-ans]').forEach(btn => {
+      btn.addEventListener('click', () => { document.getElementById('trAnswerInput').value += btn.dataset.quickAns; if (!trState.group3 && trState.source === 'koch') checkReceiveAnswer(); });
+    });
+    renderHeatmap();
+  }
+  function renderHeatmap() {
+    document.getElementById('trHeatmap').innerHTML = getUnlockedChars().map(ch => {
+      const s = trStore.stats[ch] || { ok: 0, tot: 0 }, pct = s.tot ? Math.round((s.ok / s.tot) * 100) : null;
+      const border = pct === null ? 'var(--border)' : pct >= 90 ? 'var(--emerald)' : pct >= 70 ? 'var(--amber)' : 'var(--red-bright)';
+      return `<div class="heat-cell" style="border-color:${border}"><div class="ch">${ch}</div><div class="pct">${pct !== null ? pct + '%' : '—'}</div></div>`;
+    }).join('');
+  }
+  function updateTrStatsUI() {
+    document.getElementById('trStreak').textContent = trState.streak;
+    document.getElementById('trTrials').textContent = trState.trials;
+    const acc = trState.trials ? Math.round((trState.correct / trState.trials) * 100) : 0;
+    document.getElementById('trAcc').textContent = acc + '%';
+    if (trState.trials >= 10 && acc >= 90 && trStore.level < KOCH_ORDER.length - 1) {
+      trStore.level++; trState.trials = 0; trState.correct = 0; saveTrStore(); renderKochUI();
+      showToast(`Level Up! Unlocked "${KOCH_ORDER[trStore.level]}"`, 'ok');
+    }
+  }
+  function pickNextChar() {
+    const pool = getUnlockedChars();
+    if (!trState.weak) return pool[Math.floor(Math.random() * pool.length)];
+    const weights = pool.map(ch => { const s = trStore.stats[ch]; return (!s || !s.tot) ? 2.5 : Math.max(0.5, 3 - (s.ok / s.tot) * 2.5); });
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return pool[i]; }
+    return pool[0];
+  }
+  async function playTrainerSignal(text) {
+    AudioEngine.ensureCtx();
+    const flasher = document.getElementById('trFlasher'); flasher.textContent = 'RECEIVING...';
+    for (const ev of buildPulseTimeline(text, trState.charWpm, trState.effWpm)) {
+      if (ev.on) { if (trState.light) flasher.classList.add('lit'); if (trState.audio) AudioEngine.on(txState.freq); }
+      else { flasher.classList.remove('lit'); AudioEngine.off(); }
+      await sleep(ev.duration);
+    }
+    flasher.classList.remove('lit'); AudioEngine.off(); flasher.textContent = 'ENTER YOUR ANSWER';
+  }
+  function startNextReceiveDrill() {
+    let target = '';
+    if (trState.source === 'qcodes') target = QCODE_WORDS[Math.floor(Math.random() * QCODE_WORDS.length)];
+    else if (trState.source === 'saved') {
+      const saved = SavedMessagesStore.getAll();
+      if (!saved.length) { showToast('Save a message in TRANSMIT first — using Koch chars', 'warn'); target = pickNextChar(); }
+      else target = saved[Math.floor(Math.random() * saved.length)].toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim() || 'SOS';
+    } else {
+      const len = trState.group3 ? 3 : 1; for (let i = 0; i < len; i++) target += pickNextChar();
+    }
+    trState.currentTarget = target;
+    document.getElementById('trAnswerInput').value = ''; document.getElementById('trFeedback').textContent = '';
+    playTrainerSignal(target);
+  }
+  function checkReceiveAnswer() {
+    if (!trState.currentTarget) return;
+    const ans = document.getElementById('trAnswerInput').value.toUpperCase().trim(), fb = document.getElementById('trFeedback');
+    const isOk = ans === trState.currentTarget;
+    trState.trials++;
+    if (isOk) { trState.correct++; trState.streak++; fb.style.color = 'var(--emerald)'; fb.textContent = `✓ CORRECT (${trState.currentTarget})`; }
+    else { trState.streak = 0; fb.style.color = 'var(--red-bright)'; fb.textContent = `✗ EXPECTED "${trState.currentTarget}" (${textToMorseString(trState.currentTarget)})`; }
+    for (const ch of trState.currentTarget) { if (!trStore.stats[ch]) trStore.stats[ch] = { ok: 0, tot: 0 }; trStore.stats[ch].tot++; if (isOk) trStore.stats[ch].ok++; }
+    saveTrStore(); renderHeatmap(); updateTrStatsUI();
+    setTimeout(startNextReceiveDrill, 900);
+  }
+  document.getElementById('trPlayBtn').addEventListener('click', startNextReceiveDrill);
+  document.getElementById('trReplayBtn').addEventListener('click', () => { if (trState.currentTarget) playTrainerSignal(trState.currentTarget); });
+  document.getElementById('trCheckBtn').addEventListener('click', checkReceiveAnswer);
+  document.getElementById('trAnswerInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkReceiveAnswer(); });
+
+  const trKeyPad = document.getElementById('trKeyPad');
+  function nextSendTarget() {
+    trState.sendTarget = trState.source === 'qcodes' ? QCODE_WORDS[Math.floor(Math.random() * QCODE_WORDS.length)][0] : pickNextChar();
+    trState.sendBuf = '';
+    document.getElementById('trSendTarget').textContent = trState.sendTarget;
+    document.getElementById('trSendHint').textContent = MORSE_MAP[trState.sendTarget];
+    document.getElementById('trSendLive').textContent = '';
+  }
+  function trKeyDown(e) {
+    if (e) e.preventDefault(); if (trState.keyDownAt) return;
+    clearTimeout(trState.sendTimer); trState.keyDownAt = performance.now(); trKeyPad.classList.add('pressed');
+    if (trState.audio) AudioEngine.on(txState.freq);
+  }
+  function trKeyUp(e) {
+    if (e) e.preventDefault(); if (!trState.keyDownAt) return;
+    const dur = performance.now() - trState.keyDownAt; trState.keyDownAt = 0; trKeyPad.classList.remove('pressed'); AudioEngine.off();
+    trState.sendBuf += dur >= 200 ? '-' : '.'; document.getElementById('trSendLive').textContent = trState.sendBuf;
+    trState.sendTimer = setTimeout(() => {
+      const exp = MORSE_MAP[trState.sendTarget], fb = document.getElementById('trSendFeedback'), ok = trState.sendBuf === exp;
+      trState.trials++;
+      if (ok) { trState.correct++; trState.streak++; fb.style.color = 'var(--emerald)'; fb.textContent = `✓ CLEAN SEND: ${trState.sendTarget}`; }
+      else { trState.streak = 0; fb.style.color = 'var(--red-bright)'; fb.textContent = `✗ SENT "${trState.sendBuf}" — EXPECTED "${exp}"`; }
+      updateTrStatsUI(); setTimeout(nextSendTarget, 700);
+    }, 480);
+  }
+  trKeyPad.addEventListener('pointerdown', trKeyDown);
+  window.addEventListener('pointerup', trKeyUp);
+
+  window.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || e.repeat || ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (document.getElementById('tab-receive').classList.contains('active') && !document.getElementById('rx-panel-tap').classList.contains('hidden')) tapStart(e);
+    if (document.getElementById('tab-trainer').classList.contains('active') && !document.getElementById('tr-panel-send').classList.contains('hidden')) trKeyDown(e);
+  });
+  window.addEventListener('keyup', e => { if (e.code === 'Space') { tapEnd(); trKeyUp(); } });
+
+  document.querySelectorAll('[data-tr-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tr-tab]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); trState.mode = btn.dataset.trTab;
+      document.getElementById('tr-panel-receive').classList.toggle('hidden', trState.mode !== 'receive');
+      document.getElementById('tr-panel-send').classList.toggle('hidden', trState.mode !== 'send');
+      if (trState.mode === 'send') nextSendTarget();
+    });
+  });
+  document.querySelectorAll('[data-tr-src]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tr-src]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); trState.source = btn.dataset.trSrc; showToast(`Trainer source: ${btn.textContent}`, 'ok');
+    });
+  });
+  document.querySelectorAll('[data-tr-opt]').forEach(el => {
+    el.addEventListener('click', () => { const k = el.dataset.trOpt; trState[k] = !trState[k]; el.classList.toggle('on', trState[k]); });
+  });
+  document.getElementById('kochPrevBtn').addEventListener('click', () => { if (trStore.level > 1) { trStore.level--; saveTrStore(); renderKochUI(); } });
+  document.getElementById('kochNextBtn').addEventListener('click', () => { if (trStore.level < KOCH_ORDER.length - 1) { trStore.level++; saveTrStore(); renderKochUI(); } });
+  document.getElementById('trCharWpm').addEventListener('input', e => { trState.charWpm = +e.target.value; document.getElementById('trCharWpmVal').textContent = `${trState.charWpm} WPM`; });
+  document.getElementById('trEffWpm').addEventListener('input', e => { trState.effWpm = +e.target.value; document.getElementById('trEffWpmVal').textContent = `${trState.effWpm} WPM`; });
+  document.getElementById('trResetStatsBtn').addEventListener('click', () => { trStore.stats = {}; trState.streak = trState.correct = trState.trials = 0; saveTrStore(); renderHeatmap(); updateTrStatsUI(); showToast('Trainer stats reset', 'warn'); });
+
+  /* ==========================================================================
+     14. TAB 5: INTERACTIVE CHART
+     ========================================================================== */
+  function buildChart() {
+    const grid = document.getElementById('chartGrid');
+    grid.innerHTML = Object.entries(MORSE_MAP).map(([ch, code]) => `<div class="chart-tile" data-chart-ch="${ch}"><div class="ch">${ch}</div><div class="code">${code}</div></div>`).join('');
+    grid.querySelectorAll('.chart-tile').forEach(tile => {
+      tile.addEventListener('click', async () => {
+        AudioEngine.ensureCtx();
+        for (const ev of buildPulseTimeline(tile.dataset.chartCh, 16, 16)) {
+          if (ev.on) { tile.classList.add('flashing'); AudioEngine.on(txState.freq); }
+          else { tile.classList.remove('flashing'); AudioEngine.off(); }
+          await sleep(ev.duration);
+        }
+        tile.classList.remove('flashing'); AudioEngine.off();
+      });
+    });
+  }
+
+  /* ==========================================================================
+     15. PWA MANIFEST & ONE-TAP EXPORT
+     ========================================================================== */
+  (() => {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('pwaInstallBtn');
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; installBtn.classList.remove('hidden'); });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') { installBtn.classList.add('hidden'); showToast('Installing SIGNAL // MORSE...', 'ok'); }
+      deferredPrompt = null;
+    });
+
+    document.getElementById('exportAppBtn').addEventListener('click', () => {
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('[data-runtime-injected]').forEach(el => el.remove());
+      const t = clone.querySelector('#toastContainer'); if (t) t.innerHTML = '';
+      const d = clone.querySelector('#torchDiagBox'); if (d) { d.textContent = ''; d.classList.add('hidden'); }
+      const b = clone.querySelector('#torchBadge'); if (b) { b.textContent = 'TORCH: STANDBY'; b.className = 'badge'; }
+      const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+      triggerDirectDownload(null, blob, 'index.html');
+      showToast('Saved index.html! Upload to Drive, GitHub Pages, or tiiny.host.', 'ok');
+    });
+  })();
+
+  /* ==========================================================================
+     16. INIT
+     ========================================================================== */
+  updateTxPreview();
+  SavedMessagesStore.render();
+  HistoryStore.render();
+  renderKochUI();
+  buildChart();
+})();
+</script>
+</body>
+</html>
