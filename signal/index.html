@@ -829,7 +829,7 @@
         <input type="password" id="decPassphrase" placeholder="Enter shared passphrase..." autocomplete="off">
         <button id="decRunBtn" class="btn btn-emerald">DECRYPT</button>
       </div>
-      <div class="sub-tabs two" style="margin-bottom:10px;">
+      <div id="decModeTabs" class="sub-tabs two" style="margin-bottom:10px;">
         <button class="sub-tab-btn active" data-dec-mode="fast">FAST LIVE · RANGE TOY</button>
         <button class="sub-tab-btn" data-dec-mode="gcm">MAX SEC (AES-256-GCM)</button>
       </div>
@@ -1174,6 +1174,30 @@
       if (err && err.name === 'AbortError') return;
     }
     saveGifBlob(blob, dataUrl, filename);
+  }
+
+  // Maps an on-screen reticle box to exact native video pixel coordinates under object-fit: cover
+  function getReticleVideoCrop(videoEl, reticleEl, fallbackRatio = 0.5) {
+    const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+    if (!vw || !vh) return { sx: 0, sy: 0, sw: 0, sh: 0 };
+    const vr = videoEl.getBoundingClientRect();
+    const rr = reticleEl ? reticleEl.getBoundingClientRect() : null;
+    if (!vr.width || !vr.height || !rr || !rr.width || !rr.height) {
+      const box = Math.min(vw, vh) * fallbackRatio;
+      return { sx: (vw - box) / 2, sy: (vh - box) / 2, sw: box, sh: box };
+    }
+    const scale = Math.max(vr.width / vw, vr.height / vh);
+    const ox = (vr.width - vw * scale) / 2;
+    const oy = (vr.height - vh * scale) / 2;
+    const rawSx = (rr.left - vr.left - ox) / scale;
+    const rawSy = (rr.top - vr.top - oy) / scale;
+    const rawSw = rr.width / scale;
+    const rawSh = rr.height / scale;
+    const sx = Math.max(0, Math.min(vw - 1, rawSx));
+    const sy = Math.max(0, Math.min(vh - 1, rawSy));
+    const sw = Math.max(1, Math.min(vw - sx, rawSw));
+    const sh = Math.max(1, Math.min(vh - sy, rawSh));
+    return { sx, sy, sw, sh };
   }
 
   /* ==========================================================================
@@ -2082,13 +2106,33 @@
   /* ==========================================================================
      9. BOTTOM TAB NAVIGATION (popTx IS ALREADY DEFINED ABOVE)
      ========================================================================== */
+  let stopMicReceiver = null;
+  let stopChatReceiver = null;
+  let stopChatPopCardFn = null;
+
+  async function stopAllReceivers(except = '') {
+    if (except !== 'cam' && camState.running) await toggleCamera();
+    if (except !== 'pop' && popCamState.running) await togglePopCamera();
+    if (except !== 'mic' && stopMicReceiver) await stopMicReceiver();
+    if (except !== 'chat' && stopChatReceiver) await stopChatReceiver();
+  }
+
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      const targetTab = btn.dataset.tab;
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
-      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-      if (btn.dataset.tab === 'transmit' && txState.txMode === 'pop' && !popTx.paused) popTx.rebuild();
+      document.getElementById(`tab-${targetTab}`).classList.add('active');
+
+      if (targetTab !== 'receive' && targetTab !== 'chat') stopAllReceivers();
+      else if (targetTab === 'chat') { stopAllReceivers('chat'); }
+      else if (targetTab === 'receive') { if (stopChatReceiver) stopChatReceiver(); }
+
+      if (targetTab !== 'chat' && stopChatPopCardFn) stopChatPopCardFn();
+      if (targetTab !== 'trainer' && trState.playAbortCtrl) trState.playAbortCtrl.abort();
+
+      if (targetTab === 'transmit' && txState.txMode === 'pop' && !popTx.paused) popTx.rebuild();
       else popTx.stop();
     });
   });
@@ -2210,8 +2254,7 @@
       txState[key] = !txState[key];
       el.classList.toggle(key === 'red' ? 'red-on' : 'on', txState[key]);
       if (key === 'torch' && txState.torch) {
-        if (camState.running) await toggleCamera();
-        if (popCamState.running) await togglePopCamera();
+        await stopAllReceivers();
         const ok = await TorchController.init();
         const diagBox = document.getElementById('torchDiagBox');
         diagBox.textContent = TorchController.getDiagnostics();
@@ -2225,8 +2268,7 @@
   });
 
   document.getElementById('txTestTorchBtn').addEventListener('click', async () => {
-    if (camState.running) await toggleCamera();
-    if (popCamState.running) await togglePopCamera();
+    await stopAllReceivers();
     const ok = await TorchController.init();
     const diagBox = document.getElementById('torchDiagBox');
     diagBox.textContent = TorchController.getDiagnostics();
@@ -2268,8 +2310,7 @@
     AudioEngine.ensureCtx();
     WakeLockMgr.acquire();
     if (txState.torch) {
-      if (camState.running) await toggleCamera();
-      if (popCamState.running) await togglePopCamera();
+      await stopAllReceivers();
       await TorchController.init();
     }
     const events = buildPulseTimeline(payload, txState.wpm, txState.wpm);
@@ -2411,9 +2452,17 @@
 
   function updateRxDisplay() {
     rxMorseOut.textContent = rxMorseBuffer; rxTextOut.textContent = rxTextBuffer;
-    if (lastSealedPopPacked) { decAutoBadge.textContent = 'POP AES-GCM SEALED'; decAutoBadge.classList.remove('hidden'); }
-    else if (CryptoEngine.looksLikeShortMorse(rxTextBuffer)) { decAutoBadge.textContent = 'SHORT-MORSE DETECTED'; decAutoBadge.classList.remove('hidden'); }
-    else decAutoBadge.classList.add('hidden');
+    const decModeTabs = document.getElementById('decModeTabs');
+    if (lastSealedPopPacked) {
+      decAutoBadge.textContent = 'POP AES-256-GCM SEALED'; decAutoBadge.classList.remove('hidden');
+      if (decModeTabs) decModeTabs.classList.add('hidden');
+    } else if (CryptoEngine.looksLikeShortMorse(rxTextBuffer)) {
+      decAutoBadge.textContent = 'SHORT-MORSE DETECTED'; decAutoBadge.classList.remove('hidden');
+      if (decModeTabs) decModeTabs.classList.remove('hidden');
+    } else {
+      decAutoBadge.classList.add('hidden');
+      if (decModeTabs) decModeTabs.classList.remove('hidden');
+    }
   }
   document.getElementById('rxSaveBtn').addEventListener('click', () => SavedMessagesStore.add(rxTextBuffer));
   document.getElementById('rxClearBtn').addEventListener('click', () => { rxMorseBuffer = ''; rxTextBuffer = ''; lastSealedPopPacked = null; updateRxDisplay(); });
@@ -2424,6 +2473,7 @@
       document.querySelectorAll('[data-rx-tab]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       const target = btn.dataset.rxTab;
+      stopAllReceivers(target === 'camera' ? 'cam' : target);
       ['camera', 'pop', 'mic', 'gif', 'tap'].forEach(t => document.getElementById(`rx-panel-${t}`).classList.toggle('hidden', t !== target));
     });
   });
@@ -2487,8 +2537,8 @@
     if (!camState.running) return;
     const now = performance.now();
     if (rxVideo.readyState >= 2) {
-      const vw = rxVideo.videoWidth, vh = rxVideo.videoHeight, box = Math.min(vw, vh) * 0.16;
-      rxSampleCtx.drawImage(rxVideo, (vw - box) / 2, (vh - box) / 2, box, box, 0, 0, 48, 48);
+      const { sx, sy, sw, sh } = getReticleVideoCrop(rxVideo, rxReticle, 0.16);
+      rxSampleCtx.drawImage(rxVideo, sx, sy, sw, sh, 0, 0, 48, 48);
       const data = rxSampleCtx.getImageData(0, 0, 48, 48).data;
       let sum = 0; for (let i = 0; i < data.length; i += 4) sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
       const lum = sum / (48 * 48);
@@ -2520,14 +2570,14 @@
       }
 
       camState.history.push(lum); if (camState.history.length > 120) camState.history.shift();
-      const sw = rxScope.width = rxScope.clientWidth || 300, sh = rxScope.height = rxScope.clientHeight || 76;
-      rxScopeCtx.fillStyle = '#0e1118'; rxScopeCtx.fillRect(0, 0, sw, sh);
-      const thrY = sh - (Math.min(255, threshold) / 255) * sh;
+      const scopeW = rxScope.width = rxScope.clientWidth || 300, scopeH = rxScope.height = rxScope.clientHeight || 76;
+      rxScopeCtx.fillStyle = '#0e1118'; rxScopeCtx.fillRect(0, 0, scopeW, scopeH);
+      const thrY = scopeH - (Math.min(255, threshold) / 255) * scopeH;
       rxScopeCtx.strokeStyle = 'rgba(245, 158, 11, 0.6)'; rxScopeCtx.setLineDash([4, 4]);
-      rxScopeCtx.beginPath(); rxScopeCtx.moveTo(0, thrY); rxScopeCtx.lineTo(sw, thrY); rxScopeCtx.stroke(); rxScopeCtx.setLineDash([]);
+      rxScopeCtx.beginPath(); rxScopeCtx.moveTo(0, thrY); rxScopeCtx.lineTo(scopeW, thrY); rxScopeCtx.stroke(); rxScopeCtx.setLineDash([]);
       rxScopeCtx.strokeStyle = '#10b981'; rxScopeCtx.lineWidth = 2; rxScopeCtx.beginPath();
       for (let i = 0; i < camState.history.length; i++) {
-        const x = (i / (camState.history.length - 1)) * sw, y = sh - (Math.min(255, camState.history[i]) / 255) * sh;
+        const x = (i / (camState.history.length - 1)) * scopeW, y = scopeH - (Math.min(255, camState.history[i]) / 255) * scopeH;
         if (i === 0) rxScopeCtx.moveTo(x, y); else rxScopeCtx.lineTo(x, y);
       }
       rxScopeCtx.stroke();
@@ -2545,7 +2595,7 @@
       return;
     }
     try {
-      TorchController.release(); if (popCamState.running) await togglePopCamera();
+      TorchController.release(); await stopAllReceivers('cam');
       camState.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       rxVideo.srcObject = camState.stream; camState.running = true; camState.lastEdgeTime = 0; camState.isLit = false;
       camAutoTiming.reset(camState.wpm); btn.textContent = 'STOP CAMERA'; btn.classList.remove('btn-primary'); btn.classList.add('btn-danger');
@@ -2590,8 +2640,8 @@
   function popCamLoop() {
     if (!popCamState.running) return;
     if (rxPopVideo.readyState >= 2) {
-      const vw = rxPopVideo.videoWidth, vh = rxPopVideo.videoHeight, box = Math.min(vw, vh) * 0.62;
-      popSampleCtx.drawImage(rxPopVideo, (vw - box) / 2, (vh - box) / 2, box, box, 0, 0, 90, 90);
+      const { sx, sy, sw, sh } = getReticleVideoCrop(rxPopVideo, rxPopReticle, 0.62);
+      popSampleCtx.drawImage(rxPopVideo, sx, sy, sw, sh, 0, 0, 90, 90);
       const img = popSampleCtx.getImageData(0, 0, 90, 90), { pad, gap, cell } = PopCodec.layoutOf(90), lumas = [];
       for (let i = 0; i < 25; i++) {
         const r = Math.floor(i / 5), c = i % 5;
@@ -2622,7 +2672,7 @@
       WakeLockMgr.release(); return;
     }
     try {
-      TorchController.release(); if (camState.running) await toggleCamera();
+      TorchController.release(); await stopAllReceivers('pop');
       popCamState.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
       rxPopVideo.srcObject = popCamState.stream; popCamState.running = true; popCamState.lastSig = ''; popEye.reset();
       btn.textContent = 'STOP POP CAMERA'; btn.classList.remove('btn-primary'); btn.classList.add('btn-danger');
@@ -2674,24 +2724,29 @@
     for (let i = minBin; i <= maxBin; i++) {
       const h = (bins[i] / 255) * sh;
       g.fillStyle = bins[i] >= micState.thresh ? '#10b981' : '#36435a';
-      g.fillRect((i - minBin) * barW, sh - h, barW - 1, h);
+      g.fillRect((i - minBin) * barW, sh - h, Math.max(1, barW - 1), h);
     }
     micState.rafId = requestAnimationFrame(micLoop);
   }
 
+  function stopMicListener() {
+    if (!micState.running) return;
+    const btn = document.getElementById('rxMicToggleBtn');
+    micState.running = false; cancelAnimationFrame(micState.rafId);
+    if (micState.stream) micState.stream.getTracks().forEach(t => t.stop());
+    if (micState.ctx) try { micState.ctx.close(); } catch {}
+    micState.ctx = micState.analyser = null;
+    btn.textContent = 'START MIC LISTENER'; btn.classList.remove('btn-danger'); btn.classList.add('btn-primary');
+    document.getElementById('rxMicHud').textContent = 'IDLE'; document.getElementById('rxMicHud').className = 'badge';
+    if (rxTextBuffer.trim()) HistoryStore.add('RX [MIC]', rxTextBuffer);
+  }
+  stopMicReceiver = stopMicListener;
+
   document.getElementById('rxMicToggleBtn').addEventListener('click', async () => {
     const btn = document.getElementById('rxMicToggleBtn');
-    if (micState.running) {
-      micState.running = false; cancelAnimationFrame(micState.rafId);
-      if (micState.stream) micState.stream.getTracks().forEach(t => t.stop());
-      if (micState.ctx) try { micState.ctx.close(); } catch {}
-      micState.ctx = micState.analyser = null;
-      btn.textContent = 'START MIC LISTENER'; btn.classList.remove('btn-danger'); btn.classList.add('btn-primary');
-      document.getElementById('rxMicHud').textContent = 'IDLE'; document.getElementById('rxMicHud').className = 'badge';
-      if (rxTextBuffer.trim()) HistoryStore.add('RX [MIC]', rxTextBuffer);
-      return;
-    }
+    if (micState.running) { stopMicListener(); return; }
     try {
+      await stopAllReceivers('mic');
       micState.stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       const AC = window.AudioContext || window.webkitAudioContext;
       micState.ctx = new AC();
@@ -2805,7 +2860,7 @@
         feedEl.innerHTML = `<div style="font-family:var(--mono); font-size:11px; color:var(--text-dim); text-align:center; margin:auto;">Type below (or tap MIC to speak). With <strong>Live Type</strong> ON, every letter flashes immediately in Morse!</div>`;
         return;
       }
-      feedEl.innerHTML = state.messages.map(m => `<div class="chat-bubble ${m.side}"><div class="chat-bubble-meta">${m.tag} &bull; ${m.ts}</div><div>${m.text.replace(/</g, '&lt;')}</div></div>`).join('');
+      feedEl.innerHTML = state.messages.map(m => `<div class="chat-bubble ${m.side}"><div class="chat-bubble-meta">${m.tag} &bull; ${m.ts}</div><div>${m.text.replace(/</g, '<')}</div></div>`).join('');
       feedEl.scrollTop = feedEl.scrollHeight;
     }
     function addBubble(side, tag, text) {
@@ -2813,11 +2868,23 @@
       state.messages.push({ side, tag, text: text.trim(), ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
       saveMsgs(); renderFeed();
     }
+    async function setChatTorch(val) {
+      if (!state.torch) return;
+      // Reuse active rear camera stream for two-way flashlight chat without Android stream collision
+      if (state.camOn && state.facing === 'environment' && state.stream) {
+        const t = state.stream.getVideoTracks()[0];
+        if (t && t.readyState === 'live' && t.applyConstraints) {
+          try { await t.applyConstraints({ advanced: [{ torch: !!val }] }); return; } catch {}
+          try { await t.applyConstraints({ torch: !!val }); return; } catch {}
+        }
+      }
+      await TorchController.set(val);
+    }
 
     async function drainLiveQueue() {
       if (state.liveBusy) return;
       state.liveBusy = true; AudioEngine.ensureCtx();
-      if (state.torch) await TorchController.init();
+      if (state.torch && !(state.camOn && state.facing === 'environment')) await TorchController.init();
       while (state.liveQueue.length) {
         const ch = state.liveQueue.shift();
         queueLbl.textContent = `QUEUE: ${state.liveQueue.length}`;
@@ -2827,14 +2894,14 @@
         for (const ev of buildPulseTimeline(ch, txState.wpm, txState.wpm)) {
           if (ev.on) {
             beaconEl.classList.add('lit'); beaconEl.classList.toggle('red', txState.red);
-            if (state.torch) TorchController.set(true);
+            if (state.torch) await setChatTorch(true);
             if (state.audio) AudioEngine.on(txState.freq);
           } else {
-            beaconEl.classList.remove('lit'); if (state.torch) TorchController.set(false); AudioEngine.off();
+            beaconEl.classList.remove('lit'); if (state.torch) await setChatTorch(false); AudioEngine.off();
           }
           await sleep(ev.duration);
         }
-        beaconEl.classList.remove('lit'); if (state.torch) TorchController.set(false); AudioEngine.off();
+        beaconEl.classList.remove('lit'); if (state.torch) await setChatTorch(false); AudioEngine.off();
         await sleep((1200 / txState.wpm) * 3);
       }
       beaconLbl.textContent = 'LIVE BEACON: IDLE'; queueLbl.textContent = 'QUEUE: 0'; state.liveBusy = false;
@@ -2854,6 +2921,7 @@
     });
 
     function stopChatPopCard() { clearTimeout(state.popTxTimer); state.popTxTimer = 0; popInline.classList.add('hidden'); }
+    stopChatPopCardFn = stopChatPopCard;
     function drawMiniPop(cells) {
       const ctx = popCanvas.getContext('2d'), sz = 380;
       ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, sz, sz);
@@ -2925,16 +2993,16 @@
       if (!state.camOn) return;
       const now = performance.now();
       if (vidEl.readyState >= 2) {
-        const vw = vidEl.videoWidth, vh = vidEl.videoHeight;
         if (state.proto === 'morse') {
-          const box = Math.min(vw, vh) * 0.16;
-          sampleCtx.drawImage(vidEl, (vw - box) / 2, (vh - box) / 2, box, box, 0, 0, 48, 48);
+          const reticleEl = document.getElementById('chatMorseReticle');
+          const { sx, sy, sw, sh } = getReticleVideoCrop(vidEl, reticleEl, 0.16);
+          sampleCtx.drawImage(vidEl, sx, sy, sw, sh, 0, 0, 48, 48);
           const d = sampleCtx.getImageData(0, 0, 48, 48).data;
           let sum = 0; for (let i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
           const lum = sum / (48 * 48);
           if (!state.isLit) state.baseline = state.baseline * 0.985 + lum * 0.015;
           const litNow = lum > state.baseline + 35, unitMs = state.timing.unitMs;
-          document.getElementById('chatMorseReticle').classList.toggle('detected', litNow);
+          reticleEl.classList.toggle('detected', litNow);
           document.getElementById('chatCamHud').textContent = litNow ? 'RX: SIGNAL ON' : `RX: LUM ${Math.round(lum)}`;
           document.getElementById('chatWpmHud').textContent = `${state.timing.wpm} WPM`;
           if (litNow !== state.isLit) {
@@ -2951,8 +3019,9 @@
             else if (!state.rxCharBuf && state.rxMsgBuf && !state.rxMsgBuf.endsWith(' ') && dark >= unitMs * 6.0) state.rxMsgBuf += ' ';
           }
         } else {
-          const box = Math.min(vw, vh) * 0.46;
-          sampleCtx.drawImage(vidEl, (vw - box) / 2, (vh - box) / 2, box, box, 0, 0, 90, 90);
+          const reticleEl = document.getElementById('chatPopReticle');
+          const { sx, sy, sw, sh } = getReticleVideoCrop(vidEl, reticleEl, 0.55);
+          sampleCtx.drawImage(vidEl, sx, sy, sw, sh, 0, 0, 90, 90);
           const img = sampleCtx.getImageData(0, 0, 90, 90), { pad, gap, cell } = PopCodec.layoutOf(90), lumas = [];
           for (let i = 0; i < 25; i++) {
             const r = Math.floor(i / 5), c = i % 5;
@@ -2963,7 +3032,7 @@
             lumas.push(n ? s / n : 0);
           }
           const cells = PopCodec.luminancesToCells(lumas);
-          document.getElementById('chatPopReticle').classList.toggle('locked', !!cells);
+          reticleEl.classList.toggle('locked', !!cells);
           document.getElementById('chatCamHud').textContent = cells ? 'POP: LOCKED' : 'POP: SEARCHING';
           if (cells) {
             const packed = state.popEye.noisy(cells, now);
@@ -2991,8 +3060,8 @@
         document.getElementById('chatCamHud').textContent = 'RX: STANDBY'; WakeLockMgr.release(); return;
       }
       try {
-        if (camState.running) await toggleCamera();
-        if (popCamState.running) await togglePopCamera();
+        TorchController.release();
+        await stopAllReceivers('chat');
         state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: state.facing } }, audio: false });
         vidEl.srcObject = state.stream; state.camOn = true; state.lastEdge = 0; state.isLit = false;
         state.timing.reset(txState.wpm); state.popEye.reset(); state.lastPopSig = '';
@@ -3000,6 +3069,7 @@
         WakeLockMgr.acquire(); chatCamLoop();
       } catch { showToast('Camera blocked in preview — tap SAVE & host over HTTPS.', 'warn'); }
     }
+    stopChatReceiver = () => { if (state.camOn) return toggleChatCam(); };
     document.getElementById('chatCamToggleBtn').addEventListener('click', toggleChatCam);
     document.getElementById('chatFlipCamBtn').addEventListener('click', async () => {
       state.facing = state.facing === 'environment' ? 'user' : 'environment';
@@ -3021,8 +3091,16 @@
       el.addEventListener('click', async () => {
         const k = el.dataset.chatOpt; state[k] = !state[k]; el.classList.toggle('on', state[k]);
         if (k === 'torch' && state.torch) {
-          const ok = await TorchController.init();
-          if (!ok) { state.torch = false; el.classList.remove('on'); showToast(TorchController.getLastReason() || 'LED unavailable', 'warn'); }
+          if (state.camOn && state.facing === 'environment' && state.stream) {
+            const t = state.stream.getVideoTracks()[0];
+            let ok = false;
+            try { await t.applyConstraints({ advanced: [{ torch: true }] }); await t.applyConstraints({ advanced: [{ torch: false }] }); ok = true; } catch {}
+            if (!ok) { state.torch = false; el.classList.remove('on'); showToast('Rear camera stream does not expose LED torch', 'warn'); }
+            else showToast('Two-way rear LED torch active!', 'ok');
+          } else {
+            const ok = await TorchController.init();
+            if (!ok) { state.torch = false; el.classList.remove('on'); showToast(TorchController.getLastReason() || 'LED unavailable', 'warn'); }
+          }
         }
       });
     });
@@ -3034,7 +3112,7 @@
      ========================================================================== */
   const TR_KEY = 'signal_morse_trainer_v1';
   let trStore = (() => { try { return JSON.parse(localStorage.getItem(TR_KEY)) || { level: 1, stats: {} }; } catch { return { level: 1, stats: {} }; } })();
-  const trState = { mode: 'receive', source: 'koch', audio: true, light: true, weak: false, group3: false, charWpm: 18, effWpm: 10, currentTarget: '', streak: 0, correct: 0, trials: 0, sendTarget: 'K', sendBuf: '', sendTimer: null, keyDownAt: 0 };
+  const trState = { mode: 'receive', source: 'koch', audio: true, light: true, weak: false, group3: false, charWpm: 18, effWpm: 10, currentTarget: '', streak: 0, correct: 0, trials: 0, sendTarget: 'K', sendBuf: '', sendTimer: null, keyDownAt: 0, playAbortCtrl: null };
   const QCODE_WORDS = ['SOS', 'HELP', 'QTH', 'QSL', 'QRZ', '73', 'OK', 'ROGER', 'OVER', 'MAYDAY', 'CQ', 'DE'];
 
   function saveTrStore() { try { localStorage.setItem(TR_KEY, JSON.stringify(trStore)); } catch {} }
@@ -3077,14 +3155,21 @@
     return pool[0];
   }
   async function playTrainerSignal(text) {
+    if (trState.playAbortCtrl) trState.playAbortCtrl.abort();
+    trState.playAbortCtrl = new AbortController();
+    const signal = trState.playAbortCtrl.signal;
     AudioEngine.ensureCtx();
     const flasher = document.getElementById('trFlasher'); flasher.textContent = 'RECEIVING...';
-    for (const ev of buildPulseTimeline(text, trState.charWpm, trState.effWpm)) {
-      if (ev.on) { if (trState.light) flasher.classList.add('lit'); if (trState.audio) AudioEngine.on(txState.freq); }
-      else { flasher.classList.remove('lit'); AudioEngine.off(); }
-      await sleep(ev.duration);
-    }
-    flasher.classList.remove('lit'); AudioEngine.off(); flasher.textContent = 'ENTER YOUR ANSWER';
+    try {
+      for (const ev of buildPulseTimeline(text, trState.charWpm, trState.effWpm)) {
+        if (signal.aborted) break;
+        if (ev.on) { if (trState.light) flasher.classList.add('lit'); if (trState.audio) AudioEngine.on(txState.freq); }
+        else { flasher.classList.remove('lit'); AudioEngine.off(); }
+        await sleep(ev.duration, signal);
+      }
+      flasher.textContent = 'ENTER YOUR ANSWER';
+    } catch {}
+    flasher.classList.remove('lit'); AudioEngine.off();
   }
   function startNextReceiveDrill() {
     let target = '';
@@ -3118,7 +3203,15 @@
 
   const trKeyPad = document.getElementById('trKeyPad');
   function nextSendTarget() {
-    trState.sendTarget = trState.source === 'qcodes' ? QCODE_WORDS[Math.floor(Math.random() * QCODE_WORDS.length)][0] : pickNextChar();
+    if (trState.source === 'qcodes') {
+      const w = QCODE_WORDS[Math.floor(Math.random() * QCODE_WORDS.length)];
+      trState.sendTarget = w[Math.floor(Math.random() * w.length)];
+    } else if (trState.source === 'saved') {
+      const pool = SavedMessagesStore.getAll().join('').toUpperCase().split('').filter(c => MORSE_MAP[c]);
+      trState.sendTarget = pool.length ? pool[Math.floor(Math.random() * pool.length)] : pickNextChar();
+    } else {
+      trState.sendTarget = pickNextChar();
+    }
     trState.sendBuf = '';
     document.getElementById('trSendTarget').textContent = trState.sendTarget;
     document.getElementById('trSendHint').textContent = MORSE_MAP[trState.sendTarget];
@@ -3198,7 +3291,9 @@
      15. PWA MANIFEST & ONE-TAP EXPORT
      ========================================================================== */
   (() => {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !isEmbeddedPreview()) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
     let deferredPrompt = null;
     const installBtn = document.getElementById('pwaInstallBtn');
@@ -3214,12 +3309,27 @@
     document.getElementById('exportAppBtn').addEventListener('click', () => {
       const clone = document.documentElement.cloneNode(true);
       clone.querySelectorAll('[data-runtime-injected]').forEach(el => el.remove());
+      const clearText = (sel, txt = '') => { const el = clone.querySelector(sel); if (el) el.textContent = txt; };
+      const hideEl = sel => { const el = clone.querySelector(sel); if (el) el.classList.add('hidden'); };
       const t = clone.querySelector('#toastContainer'); if (t) t.innerHTML = '';
-      const d = clone.querySelector('#torchDiagBox'); if (d) { d.textContent = ''; d.classList.add('hidden'); }
+      clearText('#torchDiagBox', ''); hideEl('#torchDiagBox');
       const b = clone.querySelector('#torchBadge'); if (b) { b.textContent = 'TORCH: STANDBY'; b.className = 'badge'; }
+      const hl = clone.querySelector('#historyList');
+      if (hl) hl.innerHTML = '<div style="font-family:var(--mono); font-size:12px; color:var(--text-dim); text-align:center; padding:12px;">No messages logged yet.</div>';
+      const cf = clone.querySelector('#chatFeed'); if (cf) cf.innerHTML = '';
+      const sl = clone.querySelector('#txSavedList'); if (sl) sl.innerHTML = '';
+      hideEl('#txSavedWrap');
+      clearText('#rxMorseOut', ''); clearText('#rxTextOut', '');
+      const dec = clone.querySelector('#decResultBox');
+      if (dec) { dec.textContent = 'Decrypted plaintext will appear here...'; dec.className = 'morse-readout muted'; }
+      hideEl('#decAutoBadge');
+      ['#gifPreviewBox', '#popGifPreviewBox', '#videoPreviewBox', '#gifDecodePreview', '#chatPopInline', '#gifSaveModal'].forEach(hideEl);
+      ['#encPassphrase', '#decPassphrase', '#chatPassphrase', '#chatInput'].forEach(sel => {
+        const inp = clone.querySelector(sel); if (inp) inp.removeAttribute('value');
+      });
       const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
       triggerDirectDownload(null, blob, 'index.html');
-      showToast('Saved index.html! Upload to Drive, GitHub Pages, or tiiny.host.', 'ok');
+      showToast('Saved clean index.html (personal history stripped)!', 'ok');
     });
   })();
 
